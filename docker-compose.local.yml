@@ -7,3 +7,6 @@
 services:
   caddy:
     profiles: ["prod"]  # hide Caddy unless --profile prod
+  messenger:
+    ports:
+      - "38237:1337"  # any free host port for local dev without Caddy
