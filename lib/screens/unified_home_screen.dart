@@ -1124,41 +1124,57 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
   }
 
   void _showNewChatMenu() {
+    final preset = PresetService().current.value;
+    final blur = PresetService().effectiveBlur;
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFF007AFF),
-                child: Icon(Icons.person, color: Colors.white)),
-              title: const Text('Новое сообщение', style: TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: const Text('Написать другу'),
-              onTap: () { Navigator.pop(context); setState(() => _filter = 'dms'); },
-            ),
-            ListTile(
-              leading: const CircleAvatar(backgroundColor: Color(0xFF34C759),
-                child: Icon(Icons.group_add, color: Colors.white)),
-              title: const Text('Создать группу', style: TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () { Navigator.pop(context); _createGroupDialog(); },
-            ),
-            ListTile(
-              leading: CircleAvatar(backgroundColor: ThemeService.primaryColor,
-                child: const Icon(Icons.campaign, color: Colors.white)),
-              title: const Text('Создать канал', style: TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () { Navigator.pop(context); _createChannelDialog(); },
-            ),
-            ListTile(
-              leading: const CircleAvatar(backgroundColor: Colors.orange,
-                child: Icon(Icons.person_add, color: Colors.white)),
-              title: const Text('Добавить друга', style: TextStyle(fontWeight: FontWeight.w600)),
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => GlassCard(
+        blur: blur,
+        radius: 20,
+        opacity: preset.opacity,
+        surface: preset.brightness == Brightness.dark ? preset.backgroundBottom : Colors.white,
+        borderColor: preset.primary,
+        glassBorder: preset.glassBorder,
+        shadows: preset.shadows,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 8),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 16),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFF007AFF), child: Icon(Icons.person, color: Colors.white)),
+                  title: const Text('Новое сообщение', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Написать другу'),
+                  onTap: () { Navigator.pop(context); setState(() => _filter = 'dms'); },
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: const CircleAvatar(backgroundColor: Color(0xFF34C759), child: Icon(Icons.group_add, color: Colors.white)),
+                  title: const Text('Создать группу', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () { Navigator.pop(context); _createGroupDialog(); },
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: CircleAvatar(backgroundColor: ThemeService.primaryColor, child: const Icon(Icons.campaign, color: Colors.white)),
+                  title: const Text('Создать канал', style: TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () { Navigator.pop(context); _createChannelDialog(); },
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: const CircleAvatar(backgroundColor: Colors.orange, child: Icon(Icons.person_add, color: Colors.white)),
+                  title: const Text('Добавить друга', style: TextStyle(fontWeight: FontWeight.w600)),
               onTap: () async {
                 Navigator.pop(context);
                 final ctrl = TextEditingController();
@@ -1186,6 +1202,7 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
             const SizedBox(height: 8),
           ],
         ),
+      ),
       ),
     );
   }
