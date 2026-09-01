@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-# Нужны для bcrypt
+# System deps for bcrypt / building wheels
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     python3-dev \
@@ -9,14 +9,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
+# Install Python deps first (better layer caching)
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt
 
+# Copy app
 COPY . .
 
-# Создаем папку для базы, если её нет в репозитории
+# Data volume for SQLite (persisted via Docker volume)
 RUN mkdir -p /app/data
+
+# Healthcheck — Flask+SocketIO answers on / (404 is still “up”)
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:1337/').status in (200,404) else 1)" || exit 1
 
 EXPOSE 1337
 
-CMD ["python", "app.py"]
+# Apply DB migrations (best-effort, non-blocking) then start server.
+# websocket_app.py is the canonical entry (re-exports backend.app.main).
+CMD ["sh", "-c", "alembic upgrade head 2>/dev/null || echo 'alembic: no migrations or DB not ready'; python websocket_app.py"]

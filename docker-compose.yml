@@ -1,0 +1,79 @@
+# Private Messenger — local + prod compose
+# Prod on VPS: https://messenger.example.com:2115 (Caddy DNS-01 via deSEC)
+# Local dev:  http://localhost:1337 (messenger directly, no Caddy)
+
+name: private_messenger
+
+services:
+  messenger:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: messenger
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overridable — see backend/config.py and .env.example
+      DATA_FOLDER: /app/data
+      HOST: 0.0.0.0
+      PORT: 1337
+      DATABASE_URL: sqlite:////app/data/private_messenger.db
+      # SECRET_KEY / JWT_SECRET_KEY / CORS_ORIGINS / SOCKETIO_ASYNC_MODE come from .env
+    volumes:
+      - messenger_data:/app/data
+    expose:
+      - "1337"
+    ports:
+      # Local dev without Caddy — comment out in prod if you only want :2115 via Caddy
+      - "1337:1337"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:1337/').status in (200,404) else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # TLS reverse proxy — prod only. Uses DNS-01 via deSEC, so no port 80 needed.
+  # Comment out / `docker compose up messenger` if you run locally without a domain.
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.caddy
+    image: messenger-caddy:desec
+    container_name: messenger-caddy
+    restart: unless-stopped
+    depends_on:
+      messenger:
+        condition: service_healthy
+    ports:
+      - "2115:2115"   # public HTTPS — AppConfig.baseUrl = https://messenger.example.com:2115
+      - "2116:2116"   # optional: Caddy admin (localhost only)
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    env_file:
+      - path: .env
+        required: false  # needs DESEC_TOKEN for dns.providers.desec
+    environment:
+      # Caddy admin off by default; enable via env if needed
+      CADDY_ADMIN: "off"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  messenger_data:
+    # SQLite DB lives at /app/data/private_messenger.db inside container
+    # Inspect: docker volume inspect private_messenger_messenger_data
+  caddy_data:
+  caddy_config:

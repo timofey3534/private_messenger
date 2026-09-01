@@ -1,0 +1,57 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info
+.venv
+venv
+.env
+.env.local
+
+# DB / data (persisted via volume, not image)
+private_messenger.db
+instance/
+*.db
+*.sqlite
+*.sqlite3
+/app/data
+
+# Migrations cache (keep migrations/ but ignore pyc)
+migrations/__pycache__
+migrations/*.pyc
+
+# Flutter build artifacts (not needed for backend image)
+.dart_tool
+build
+.flutter-plugins*
+.pub-cache
+android/build
+ios/build
+linux/build
+macos/build
+windows/build
+web/canvaskit
+
+# IDE
+.idea
+.vscode
+*.iml
+*.ipr
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs / temp
+*.md
+!README.md
+2026-06-01-*.txt
+ANALYSIS_REPORT.md
+ui_palette.css
+*.log

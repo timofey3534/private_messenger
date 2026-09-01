@@ -1,0 +1,9 @@
+# Local dev — no Caddy/TLS, backend directly on :1337
+# Usage:
+#   Prod (VPS, with Caddy):  docker compose up -d
+#   Local (without Caddy):   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#   Or single service:       docker compose up messenger -d
+
+services:
+  caddy:
+    profiles: ["prod"]  # hide Caddy unless --profile prod

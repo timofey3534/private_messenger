@@ -1,0 +1,54 @@
+# Caddy — TLS via deSEC DNS-01, reverse proxy to Flask+SocketIO
+# Domain + port must match lib/config/app_config.dart baseUrl
+# Env: DESEC_TOKEN={your deSEC API token} (see .env.example)
+
+{
+	# DNS-01 via deSEC — no need to open port 80
+	acme_dns desec {
+		token {env.DESEC_TOKEN}
+	}
+	# Optional: persist certs, admin off
+	admin off
+	# Global log
+	log {
+		level INFO
+	}
+}
+
+# Public HTTPS — the only entry clients use
+https://messenger.example.com:2115 {
+	# WebSocket + REST + polling — keep headers for SocketIO
+	reverse_proxy messenger:1337 {
+		header_up Host {host}
+		header_up X-Real-IP {remote}
+		header_up X-Forwarded-For {remote}
+		header_up X-Forwarded-Proto {scheme}
+
+		# SocketIO long-polling + websocket upgrades
+		header_up Upgrade {http.request.header.Upgrade}
+		header_up Connection {http.request.header.Connection}
+
+		# Timeouts for long-lived WS
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 60s
+		}
+	}
+
+	# Security headers (E2EE — server never sees plaintext anyway)
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	log {
+		output stdout
+		format console
+		level INFO
+	}
+}
+
+# Optional: catch-all for health checks on :1337 directly (bypass Caddy)
+# http://localhost:1337 is handled by compose ports, not Caddy
