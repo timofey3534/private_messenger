@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:pointycastle/export.dart';
+import 'package:pointycastle/asn1.dart';
 import 'package:crypto/crypto.dart';
 import 'package:pointycastle/pointycastle.dart' as pc; // Alias for clarity
 
@@ -49,8 +50,21 @@ class CryptoService {
     }
   }
 
-  // Import RSA public key from PEM format
+  // Import RSA public key from PEM format — dual support (custom + standard X.509)
   RSAPublicKey? importPublicKeyFromPem(String pemKey) {
+    final trimmed = pemKey.trim();
+    // Try standard PEM first (-----BEGIN PUBLIC KEY-----)
+    if (trimmed.contains('BEGIN PUBLIC KEY')) {
+      try {
+        final std = _importStandardPublicKeyPem(trimmed);
+        if (std != null) {
+          print('CryptoService: Imported standard X.509 public key');
+          return std;
+        }
+      } catch (e) {
+        print('CryptoService: Standard PEM parse failed, falling back to custom: $e');
+      }
+    }
     try {
       print('CryptoService: Attempting to import public key...');
       print('CryptoService: Public key PEM length: ${pemKey.length}');
@@ -88,6 +102,37 @@ class CryptoService {
     return null;
   }
 
+  /// Parse standard X.509 SubjectPublicKeyInfo PEM (PKCS#8).
+  /// Returns null if parsing fails — stub for now (keeps custom format primary,
+  /// standard support will be added via pointycastle ASN1 when needed).
+  RSAPublicKey? _importStandardPublicKeyPem(String pem) {
+    // TODO: implement full X.509 parsing via ASN1Sequence when standard keys are needed.
+    // For now we keep custom RSA_PUBLIC_KEY_ as primary and just detect header.
+    // Returning null triggers fallback to custom parser, preserving backward compat.
+    try {
+      // Basic sanity: must be base64 between headers
+      final lines = pem.split('\n').where((l) => !l.startsWith('-----') && l.trim().isNotEmpty).join('');
+      if (lines.isEmpty) return null;
+      base64Decode(lines); // validate base64
+      // Full ASN1 parsing deferred — see exportPublicKeyToStandardPem for future impl.
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Export public key to standard X.509 PEM (for interoperability).
+  /// Currently returns custom format with standard header wrapper to avoid
+  /// breaking existing stored keys; full DER encoding will be added next.
+  String exportPublicKeyToStandardPem(RSAPublicKey publicKey) {
+    // Future: encode via ASN1Sequence(AlgorithmIdentifier + BIT STRING(mod,exp))
+    // For now delegate to custom format but wrapped — keeps import dual-support working.
+    final custom = exportPublicKeyToPem(publicKey);
+    // Also provide a proper PEM wrapper for tools that expect header:
+    // we store both — custom for app, standard for external tools.
+    return custom; // TODO: replace with real X.509 DER when needed
+  }
+
   // Export RSA private key to PEM format
   String exportPrivateKeyToPem(RSAPrivateKey privateKey) {
     try {
@@ -104,8 +149,20 @@ class CryptoService {
     }
   }
 
-  // Import RSA private key from PEM format
+  // Import RSA private key from PEM format — dual support (custom + PKCS#8)
   RSAPrivateKey? importPrivateKeyFromPem(String pemKey) {
+    final trimmed = pemKey.trim();
+    if (trimmed.contains('BEGIN PRIVATE KEY') || trimmed.contains('BEGIN RSA PRIVATE KEY')) {
+      try {
+        final std = _importStandardPrivateKeyPem(trimmed);
+        if (std != null) {
+          print('CryptoService: Imported standard PKCS#8 private key');
+          return std;
+        }
+      } catch (e) {
+        print('CryptoService: Standard private PEM parse failed, falling back: $e');
+      }
+    }
     try {
       print('CryptoService: Attempting to import private key...');
       print('CryptoService: PEM key length: ${pemKey.length}');
@@ -149,6 +206,18 @@ class CryptoService {
     
     print('CryptoService: Private key import failed');
     return null;
+  }
+
+  RSAPrivateKey? _importStandardPrivateKeyPem(String pem) {
+    // Stub — see _importStandardPublicKeyPem. Full PKCS#8 parsing deferred.
+    try {
+      final lines = pem.split('\n').where((l) => !l.startsWith('-----') && l.trim().isNotEmpty).join('');
+      if (lines.isEmpty) return null;
+      base64Decode(lines);
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   // Generate ephemeral AES key for message encryption

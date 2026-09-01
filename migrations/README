@@ -1,0 +1,19 @@
+Private Messenger — Alembic migrations
+
+New: use Alembic instead of `Base.metadata.create_all()` + manual ALTER TABLE.
+
+Commands (from project root `C:\dev\private_messenger`):
+
+  # generate initial migration from current models
+  alembic revision --autogenerate -m "initial"
+
+  # apply
+  alembic upgrade head
+
+  # in Docker (data volume at /app/data/private_messenger.db)
+  docker exec messenger alembic upgrade head
+  # or on VPS: cd /srv/private_messenger && alembic upgrade head
+
+`backend/models.init_db()` is kept for backward compat (create_all + 3 ALTERs),
+but new schema changes should go via Alembic only. `env.py` reads
+`backend.config.DATABASE_URL` so the same DSN is used.

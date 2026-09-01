@@ -6,7 +6,7 @@ from flask import request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 from ..extensions import app, logger, Session
-from ..models import Group, GroupMembership, GroupMessage, GroupBan, GroupLastRead
+from ..models import Group, GroupMembership, GroupMessage, GroupBan, GroupLastRead, GroupRole
 from ..utils.permissions import create_system_roles, has_permission
 
 
@@ -104,8 +104,16 @@ def join_group_rest():
             return jsonify({'message': 'Group not found'}), 404
         if not grp.is_public:
             return jsonify({'message': 'This group is private'}), 403
+        # Ban check — parity with WS handle_join_group
+        if session.query(GroupBan).filter_by(group_id=group_id, username=username).first():
+            return jsonify({'message': 'You are banned from this group'}), 403
         if not session.query(GroupMembership).filter_by(group_id=group_id, username=username).first():
-            session.add(GroupMembership(group_id=group_id, username=username))
+            # Assign default member role (parity with WS)
+            member_role = session.query(GroupRole).filter_by(
+                group_id=group_id, name='member', is_system=True).first()
+            session.add(GroupMembership(
+                group_id=group_id, username=username,
+                role_id=member_role.id if member_role else None))
             session.commit()
         return jsonify({'message': 'Joined successfully'}), 200
     except Exception as e:

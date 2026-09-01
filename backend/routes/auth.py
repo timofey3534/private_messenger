@@ -2,10 +2,10 @@
 
 from flask import request, jsonify
 from flask_jwt_extended import create_access_token
-from werkzeug.security import generate_password_hash, check_password_hash
 
 from ..extensions import app, logger, Session
 from ..models import User
+from ..utils.auth import hash_password, verify_password
 
 
 @app.route('/register', methods=['POST'])
@@ -21,21 +21,21 @@ def register():
             return jsonify({'message': 'Missing required fields'}), 400
 
         session = Session()
+        try:
+            # Check if user exists
+            if session.query(User).filter_by(username=username).first():
+                return jsonify({'message': 'Username already exists'}), 400
 
-        # Check if user exists
-        if session.query(User).filter_by(username=username).first():
+            # Create user — unified bcrypt hashing
+            user = User(
+                username=username,
+                password_hash=hash_password(password),
+                public_key=public_key
+            )
+            session.add(user)
+            session.commit()
+        finally:
             session.close()
-            return jsonify({'message': 'Username already exists'}), 400
-
-        # Create user
-        user = User(
-            username=username,
-            password_hash=generate_password_hash(password),
-            public_key=public_key
-        )
-        session.add(user)
-        session.commit()
-        session.close()
 
         return jsonify({'message': 'User registered successfully'}), 201
 
@@ -56,15 +56,25 @@ def login():
             return jsonify({'message': 'Missing username or password'}), 400
 
         session = Session()
-        user = session.query(User).filter_by(username=username).first()
+        try:
+            user = session.query(User).filter_by(username=username).first()
+            if not user:
+                return jsonify({'message': 'Invalid credentials'}), 401
 
-        if not user or not check_password_hash(user.password_hash, password):
+            is_valid, needs_upgrade = verify_password(user.password_hash, password)
+            if not is_valid:
+                return jsonify({'message': 'Invalid credentials'}), 401
+
+            # Upgrade legacy Werkzeug hash to bcrypt transparently
+            if needs_upgrade:
+                logger.info(f"Upgrading password hash for user {username} to bcrypt (REST)")
+                user.password_hash = hash_password(password)
+                session.commit()
+
+        finally:
             session.close()
-            return jsonify({'message': 'Invalid credentials'}), 401
 
-        session.close()
-
-        # Create JWT token
+        # Create JWT token (outside session)
         access_token = create_access_token(identity=username)
 
         return jsonify({

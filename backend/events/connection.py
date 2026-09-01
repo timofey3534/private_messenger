@@ -2,29 +2,27 @@
 
 from datetime import datetime, timedelta, timezone
 
-import bcrypt
 from flask import request
 from flask_socketio import emit, join_room
 from flask_jwt_extended import create_access_token, decode_token
-from werkzeug.security import check_password_hash
 
 from ..extensions import socketio, logger, Session
 from ..models import User
 from ..state import connected_users, user_rooms
+from ..utils.auth import hash_password, verify_password
 
 
 @socketio.on('connect')
 def handle_connect(auth):
     """Handle client connection"""
     logger.info(f"Client connected: {request.sid}")
-
-    # Auth is optional on connect, we'll handle it in authenticate event
     emit('connection_established', {'status': 'connected', 'sid': request.sid})
 
 
 @socketio.on('login')
 def handle_login(data):
     """Login user with username and password"""
+    session = Session()
     try:
         username = data.get('username')
         password = data.get('password')
@@ -33,44 +31,21 @@ def handle_login(data):
             emit('login_response', {'success': False, 'message': 'Username and password are required'})
             return
 
-        session = Session()
         user = session.query(User).filter_by(username=username).first()
-
         if not user:
-            session.close()
             emit('login_response', {'success': False, 'message': 'Invalid username or password'})
             return
 
-        # Verify password - support both old Werkzeug and new bcrypt hashes
-        password_valid = False
-        try:
-            # Try bcrypt first (new format)
-            stored_hash = user.password_hash
-            if isinstance(stored_hash, str):
-                stored_hash = stored_hash.encode('utf-8')
-            password_valid = bcrypt.checkpw(password.encode('utf-8'), stored_hash)
-        except Exception as bcrypt_error:
-            logger.info(f"bcrypt failed for user {username}, trying Werkzeug: {bcrypt_error}")
-            try:
-                # Try Werkzeug format (old format)
-                password_valid = check_password_hash(user.password_hash, password)
-
-                # If Werkzeug worked, update to bcrypt format
-                if password_valid:
-                    logger.info(f"Upgrading password hash for user {username} to bcrypt")
-                    new_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-                    user.password_hash = new_hash.decode('utf-8')
-                    session.commit()
-                    logger.info(f"Password hash upgraded successfully for user {username}")
-            except Exception as werkzeug_error:
-                logger.error(f"Both bcrypt and Werkzeug failed for user {username}: bcrypt={bcrypt_error}, werkzeug={werkzeug_error}")
-
-        if not password_valid:
-            session.close()
+        is_valid, needs_upgrade = verify_password(user.password_hash, password)
+        if not is_valid:
             emit('login_response', {'success': False, 'message': 'Invalid username or password'})
             return
 
-        # Prepare user data before modifying/closing session
+        if needs_upgrade:
+            logger.info(f"Upgrading password hash for user {username} to bcrypt (WS)")
+            user.password_hash = hash_password(password)
+
+        # Prepare user data before commit
         user_public_key = user.public_key
         user_bio = user.bio
 
@@ -99,13 +74,14 @@ def handle_login(data):
         # Broadcast user online status to all users
         emit('user_online', {'username': username}, broadcast=True)
 
-        session.close()
-
         logger.info(f"User {username} logged in via WebSocket")
 
     except Exception as e:
+        session.rollback()
         logger.error(f"Error during WebSocket login: {e}")
         emit('login_response', {'success': False, 'message': 'Login failed'})
+    finally:
+        session.close()
 
 
 @socketio.on('register')
@@ -129,30 +105,30 @@ def handle_register(data):
             return
 
         session = Session()
+        try:
+            # Check if user already exists
+            existing_user = session.query(User).filter_by(username=username).first()
+            if existing_user:
+                emit('register_response', {'success': False, 'message': 'Username already exists'})
+                return
 
-        # Check if user already exists
-        existing_user = session.query(User).filter_by(username=username).first()
-        if existing_user:
+            # Hash password — unified bcrypt
+            password_hash = hash_password(password)
+
+            # Create new user
+            user = User(
+                username=username,
+                password_hash=password_hash,
+                public_key=public_key,
+                created_at=datetime.now(timezone.utc),
+                last_seen=datetime.now(timezone.utc),
+                is_online=False
+            )
+
+            session.add(user)
+            session.commit()
+        finally:
             session.close()
-            emit('register_response', {'success': False, 'message': 'Username already exists'})
-            return
-
-        # Hash password
-        password_hash = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-
-        # Create new user
-        user = User(
-            username=username,
-            password_hash=password_hash.decode('utf-8'),
-            public_key=public_key,
-            created_at=datetime.now(timezone.utc),
-            last_seen=datetime.now(timezone.utc),
-            is_online=False
-        )
-
-        session.add(user)
-        session.commit()
-        session.close()
 
         emit('register_response', {
             'success': True,
@@ -195,15 +171,17 @@ def handle_authenticate(data):
 
         # Update user online status
         session = Session()
-        user = session.query(User).filter_by(username=username).first()
-        if user:
-            user.is_online = True
-            user.last_seen = datetime.now(timezone.utc)
-            session.commit()
+        try:
+            user = session.query(User).filter_by(username=username).first()
+            if user:
+                user.is_online = True
+                user.last_seen = datetime.now(timezone.utc)
+                session.commit()
 
-            # Broadcast user online status to all users
-            emit('user_online', {'username': username}, broadcast=True)
-        session.close()
+                # Broadcast user online status to all users
+                emit('user_online', {'username': username}, broadcast=True)
+        finally:
+            session.close()
 
         # Store connection
         connected_users[username] = request.sid
@@ -219,8 +197,6 @@ def handle_authenticate(data):
             'username': username,
             'message': 'Successfully authenticated'
         })
-
-        # Avoid duplicate broadcast here; login/auth handlers broadcast already
 
     except Exception as e:
         logger.error(f"Authentication error: {e}")
@@ -242,14 +218,16 @@ def handle_disconnect():
     if username:
         # Update user offline status
         session = Session()
-        user = session.query(User).filter_by(username=username).first()
-        if user:
-            user.is_online = False
-            user.last_seen = datetime.now(timezone.utc)
-            user.is_typing = False
-            user.typing_to = None
-            session.commit()
-        session.close()
+        try:
+            user = session.query(User).filter_by(username=username).first()
+            if user:
+                user.is_online = False
+                user.last_seen = datetime.now(timezone.utc)
+                user.is_typing = False
+                user.typing_to = None
+                session.commit()
+        finally:
+            session.close()
 
         # Remove from connected users
         del connected_users[username]
