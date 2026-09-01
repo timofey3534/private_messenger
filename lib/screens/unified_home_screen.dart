@@ -530,6 +530,12 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF171717) : const Color(0xFFEEF2F5),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showNewChatMenu,
+        backgroundColor: ThemeService.primaryColor,
+        child: const Icon(Icons.edit, color: Colors.white),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       body: Row(
         children: [
           // ── Left sidebar ──────────────────────────────────────────
@@ -2082,44 +2088,32 @@ class _DetailPanel extends StatefulWidget {
 }
 
 class _DetailPanelState extends State<_DetailPanel> {
-  // Current screen to show. null = welcome pane.
   Widget? _screen;
-  // Incremented on every openScreen() call so Flutter creates a FRESH Navigator
-  // (different ValueKey) instead of updating the existing one in place — this
-  // avoids the _history.isNotEmpty assertion that fires during in-place updates
-  // with GlobalKey. Parent-triggered rebuilds don't change _version, so the
-  // Navigator is only recreated when we actually want a new screen.
-  int _version = 0;
 
   void openScreen(Widget screen) {
-    setState(() {
-      _screen = screen;
-      _version++;
-    });
+    setState(() => _screen = screen);
   }
 
-  static Route<dynamic> _fadeRoute(RouteSettings settings, Widget page) {
-    return PageRouteBuilder(
-      settings: settings,
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 180),
-      reverseTransitionDuration: const Duration(milliseconds: 150),
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
-    );
-  }
+  void _close() => setState(() => _screen = null);
 
   @override
   Widget build(BuildContext context) {
     final screen = _screen;
+    // No inner Navigator with single route — use pages API so pop never leaves
+    // history empty (fixes '_history.isNotEmpty' on desktop).
     final Widget child;
     if (screen == null) {
       child = const KeyedSubtree(key: ValueKey('welcome'), child: _WelcomePane());
     } else {
       child = KeyedSubtree(
-        key: ValueKey(_version),
+        key: ValueKey(screen.hashCode),
         child: Navigator(
-          onGenerateRoute: (settings) => _fadeRoute(settings, screen),
+          pages: [MaterialPage(child: screen)],
+          onPopPage: (route, result) {
+            if (!route.didPop(result)) return false;
+            _close();
+            return true;
+          },
         ),
       );
     }
