@@ -9,6 +9,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    pull_policy: build
     container_name: messenger
     restart: unless-stopped
     env_file:
@@ -47,6 +48,7 @@ services:
       context: .
       dockerfile: Dockerfile.caddy
     image: messenger-caddy:desec
+    pull_policy: build
     container_name: messenger-caddy
     restart: unless-stopped
     depends_on:
