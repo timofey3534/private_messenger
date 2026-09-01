@@ -6,6 +6,7 @@ import '../services/storage_service.dart';
 import '../services/websocket_service.dart';
 import '../widgets/glass/glass_card.dart';
 import '../widgets/glass/preset_bubble.dart';
+import '../widgets/glass/glass_color_picker.dart';
 
 class PresetEditorScreen extends StatefulWidget {
   final GlassPreset initial;
@@ -84,13 +85,33 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
   }
 
   Widget _colorPicker(String label, Color color, ValueChanged<Color> onChanged) {
-    const options = [Color(0xFF7C3AED), Color(0xFF2563EB), Color(0xFF06B6D4), Color(0xFF00FF88), Color(0xFFFF2E63), Color(0xFFFFB800), Color(0xFFFF6B35), Colors.white, Colors.black];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: Colors.white)),
-      const SizedBox(height: 6),
-      Wrap(spacing: 8, children: options.map((c) => GestureDetector(onTap: () => onChanged(c), child: Container(width: 32, height: 32, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: c == color ? Colors.white : Colors.transparent, width: 2))))).toList()),
-      const SizedBox(height: 8),
-    ]);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () async {
+          final picked = await GlassColorPicker.show(context, color);
+          if (picked != null) onChanged(picked);
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)),
+          child: Row(
+            children: [
+              Container(width: 36, height: 36, decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white24, width: 1))),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+                Text('#${color.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}', style: const TextStyle(color: Colors.white70, fontFamily: 'monospace', fontSize: 11)),
+              ])),
+              Icon(Icons.color_lens, color: color, size: 20),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right, color: Colors.white30, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _perfSelector(String current) {
