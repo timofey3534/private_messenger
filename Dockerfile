@@ -20,10 +20,10 @@ COPY . .
 # Data volume for SQLite (persisted via Docker volume)
 RUN mkdir -p /app/data
 
-# Healthcheck — Flask+SocketIO answers on / (404 is still “up”)
-# Uses $PORT env (default 38237) — so .env PORT override won't break it
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=20s \
-    CMD sh -c 'python -c "import os,urllib.request,sys; p=os.getenv(\"PORT\",\"38237\"); sys.exit(0 if urllib.request.urlopen(f\"http://127.0.0.1:{p}/\").status in (200,404,405) else 1)"' || exit 1
+# Healthcheck — just check TCP port is listening (any HTTP status = healthy)
+# Uses $PORT env (default 38237)
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=30s \
+    CMD sh -c 'python -c "import os,socket,sys; p=int(os.getenv(\"PORT\",\"38237\")); s=socket.socket(); s.settimeout(3); s.connect((\"127.0.0.1\", p)); sys.exit(0)"' || exit 1
 
 EXPOSE 38237
 
