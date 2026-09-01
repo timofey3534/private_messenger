@@ -29,7 +29,7 @@ services:
     # Host port NOT published in prod — Caddy is the only public entry (2115).
     # For local dev without Caddy, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:38237/').status in (200,404) else 1)"]
+      test: ["CMD-SHELL", "python -c \"import os,urllib.request,sys; p=os.getenv('PORT','38237'); sys.exit(0 if urllib.request.urlopen(f'http://127.0.0.1:{p}/').status in (200,404,405) else 1)\""]
       interval: 30s
       timeout: 5s
       retries: 3

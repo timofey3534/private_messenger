@@ -21,8 +21,9 @@ COPY . .
 RUN mkdir -p /app/data
 
 # Healthcheck — Flask+SocketIO answers on / (404 is still “up”)
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:38237/').status in (200,404) else 1)" || exit 1
+# Uses $PORT env (default 38237) — so .env PORT override won't break it
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=20s \
+    CMD sh -c 'python -c "import os,urllib.request,sys; p=os.getenv(\"PORT\",\"38237\"); sys.exit(0 if urllib.request.urlopen(f\"http://127.0.0.1:{p}/\").status in (200,404,405) else 1)"' || exit 1
 
 EXPOSE 38237
 
