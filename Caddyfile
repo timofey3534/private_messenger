@@ -6,8 +6,6 @@
 	# DNS-01 via deSEC — no need to open port 80
 	acme_dns desec {
 		token {env.DESEC_TOKEN}
-		propagation_delay 240s
-		propagation_timeout 600s
 	}
 	# Optional: persist certs, admin off
 	admin off
@@ -19,6 +17,12 @@
 
 # Public HTTPS — the only entry clients use
 https://messenger.example.com:2115 {
+	tls {
+		dns desec {env.DESEC_TOKEN}
+		propagation_delay 240s
+		propagation_timeout 600s
+	}
+
 	# WebSocket + REST + polling — keep headers for SocketIO
 	reverse_proxy messenger:38237 {
 		header_up Host {host}
