@@ -121,7 +121,7 @@ class VlessService {
       String shareLink = body;
       if (!body.startsWith('vless://') && !body.startsWith('vmess://')) {
         try {
-          final decoded = utf8.decode(base64Decode(body.trim()));
+          final decoded = utf8.decode(base64DecodeSafe(body.trim()));
           if (decoded.startsWith('vless://') || decoded.startsWith('vmess://')) {
             shareLink = decoded.trim();
           }
@@ -136,11 +136,11 @@ class VlessService {
           return false;
         }
         // Prefer the xhttp-messenger one if multiple
-        final xhttp = many.where((p) => (p.shareLink ?? '').contains('xhttp')).toList();
-        shareLink = (xhttp.isNotEmpty ? xhttp.first : many.first).shareLink ?? body;
+        final xhttp = many.where((p) => p.url.contains('xhttp')).toList();
+        shareLink = (xhttp.isNotEmpty ? xhttp.first : many.first).url;
       } else {
         // Ensure we store the normalized shareLink
-        shareLink = parsed.shareLink ?? shareLink;
+        shareLink = parsed.url;
       }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kShareLink, shareLink);
@@ -260,11 +260,9 @@ class _VlessProxyOverrides extends HttpOverrides {
   }
 }
 
-  /// Cleans up Base64 decode helper (avoid import clash)
-  List<int> base64Decode(String s) {
-    // Handle url-safe and missing padding
-    var norm = s.replaceAll('-', '+').replaceAll('_', '/');
-    while (norm.length % 4 != 0) norm += '=';
-    return base64.decode(norm);
-  }
+/// Base64 helper (top-level to avoid clash with dart:convert)
+List<int> base64DecodeSafe(String s) {
+  var norm = s.replaceAll('-', '+').replaceAll('_', '/');
+  while (norm.length % 4 != 0) norm += '=';
+  return base64.decode(norm);
 }
