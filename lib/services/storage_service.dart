@@ -36,10 +36,18 @@ class StorageService {
   }
 
   // Store RSA private key in hardware-backed secure storage (Keystore/Keychain)
+  // Now per-account: also stores under rsa_private_key_<username> to support multi-account on one device
   Future<void> storePrivateKey(String privateKeyPem) async {
     try {
       print('StorageService: Storing private key in secure storage (length: ${privateKeyPem.length})');
       await _secureStorage.write(key: _privateKeyKey, value: privateKeyPem);
+      // Also store per-current-account for multi-account isolation
+      try {
+        final current = await getCurrentAccount() ?? await getUsername();
+        if (current != null && current.isNotEmpty) {
+          await _secureStorage.write(key: '${_privateKeyKey}_$current', value: privateKeyPem);
+        }
+      } catch (_) {}
       print('StorageService: Private key stored successfully in secure storage');
     } catch (e) {
       print('StorageService: Exception storing private key: $e');
@@ -47,9 +55,31 @@ class StorageService {
     }
   }
 
-  // Retrieve RSA private key from hardware-backed secure storage
+  // Store private key for explicit username (used by saveAccount)
+  Future<void> storePrivateKeyForUser(String username, String privateKeyPem) async {
+    await _secureStorage.write(key: '${_privateKeyKey}_$username', value: privateKeyPem);
+    // Keep global for backward compat
+    await _secureStorage.write(key: _privateKeyKey, value: privateKeyPem);
+  }
+
+  Future<String?> getPrivateKeyForUser(String username) async {
+    return await _secureStorage.read(key: '${_privateKeyKey}_$username');
+  }
+
+  // Retrieve RSA private key — tries per-current-account first, fallback to global (migration)
   Future<String?> getPrivateKey() async {
     try {
+      // Try per-account first
+      try {
+        final current = await getCurrentAccount() ?? await getUsername();
+        if (current != null && current.isNotEmpty) {
+          final perUser = await _secureStorage.read(key: '${_privateKeyKey}_$current');
+          if (perUser != null && perUser.isNotEmpty) {
+            print('StorageService: Private key retrieved per-user $current (length: ${perUser.length})');
+            return perUser;
+          }
+        }
+      } catch (_) {}
       final privateKey = await _secureStorage.read(key: _privateKeyKey);
       if (privateKey != null) {
         print('StorageService: Private key retrieved from secure storage (length: ${privateKey.length})');
@@ -89,28 +119,51 @@ class StorageService {
     }
   }
 
-  // Store authentication token in SharedPreferences (JWT expires, no need for secure hardware storage)
+  // Store authentication token — per-account in SharedPreferences
   Future<void> storeToken(String token) async {
     try {
       final prefs = await _getPrefs();
       await prefs.setString(_tokenKey, token);
-      // Migrate away from secure storage if it had a stale token
       await _secureStorage.delete(key: _tokenKey);
+      // Also per-user
+      try {
+        final current = await getCurrentAccount() ?? await getUsername();
+        if (current != null && current.isNotEmpty) {
+          await prefs.setString('${_tokenKey}_$current', token);
+        }
+      } catch (_) {}
     } catch (e) {
       throw Exception('Failed to store token: $e');
     }
   }
 
-  // Retrieve authentication token from SharedPreferences (falls back to secure storage for migration)
+  Future<void> storeTokenForUser(String username, String token) async {
+    final prefs = await _getPrefs();
+    await prefs.setString('${_tokenKey}_$username', token);
+    // Keep global for current
+    await prefs.setString(_tokenKey, token);
+  }
+
+  Future<String?> getTokenForUser(String username) async {
+    final prefs = await _getPrefs();
+    return prefs.getString('${_tokenKey}_$username');
+  }
+
+  // Retrieve authentication token — tries per-current-account first, fallback to global
   Future<String?> getToken() async {
     try {
       final prefs = await _getPrefs();
+      try {
+        final current = await getCurrentAccount() ?? await getUsername();
+        if (current != null && current.isNotEmpty) {
+          final perUser = prefs.getString('${_tokenKey}_$current');
+          if (perUser != null && perUser.isNotEmpty) return perUser;
+        }
+      } catch (_) {}
       final token = prefs.getString(_tokenKey);
       if (token != null && token.isNotEmpty) return token;
-      // Legacy: check secure storage once (migration path)
       final secureToken = await _secureStorage.read(key: _tokenKey);
       if (secureToken != null) {
-        // Migrate to prefs and delete from secure storage
         await prefs.setString(_tokenKey, secureToken);
         await _secureStorage.delete(key: _tokenKey);
         return secureToken;
@@ -316,16 +369,18 @@ class StorageService {
     }
   }
 
-  // Store account data with all components
+  // Store account data with all components — per-user isolated
   Future<void> saveAccount(String username, String token, String privateKey, {String? password}) async {
     try {
       print('StorageService: Saving complete account data for $username');
+      // Per-user isolated storage
+      await storePrivateKeyForUser(username, privateKey);
+      await storeTokenForUser(username, token);
+      // Also keep global for current (backward compat)
+      await _secureStorage.write(key: _privateKeyKey, value: privateKey);
+      final prefs = await _getPrefs();
+      await prefs.setString(_tokenKey, token);
 
-      // Sensitive data goes to hardware-backed secure storage
-      await storePrivateKey(privateKey);
-      await storeToken(token);
-
-      // Only non-sensitive metadata in SharedPreferences
       final accountData = {
         'username': username,
         'timestamp': DateTime.now().toIso8601String(),
@@ -333,6 +388,7 @@ class StorageService {
 
       await storeAccountData(username, accountData);
       await setCurrentAccount(username);
+      await storeUsername(username);
 
       print('StorageService: Complete account data saved successfully');
     } catch (e) {
@@ -341,7 +397,7 @@ class StorageService {
     }
   }
 
-  // Load account data for current account
+  // Load account data for current account — restores private key/token for that account
   Future<Map<String, dynamic>?> loadCurrentAccount() async {
     try {
       print('StorageService: Loading current account data');
@@ -351,8 +407,19 @@ class StorageService {
         final accountData = await getAccountData(currentAccount);
         if (accountData != null) {
           await storeUsername(accountData['username']);
-          // Token and private key are already in secure storage — no migration needed
-          print('StorageService: Current account data loaded successfully');
+          // Restore per-user token/privateKey into global keys so getToken/getPrivateKey work
+          try {
+            final perUserToken = await getTokenForUser(currentAccount);
+            if (perUserToken != null) {
+              final prefs = await _getPrefs();
+              await prefs.setString(_tokenKey, perUserToken);
+            }
+            final perUserKey = await getPrivateKeyForUser(currentAccount);
+            if (perUserKey != null) {
+              await _secureStorage.write(key: _privateKeyKey, value: perUserKey);
+            }
+          } catch (_) {}
+          print('StorageService: Current account data loaded successfully for $currentAccount');
           return accountData;
         }
       }
