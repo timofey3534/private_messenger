@@ -296,13 +296,41 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                           final all = _presetService.allPresets;
                           return ListView.separated(
                             scrollDirection: Axis.horizontal,
-                            itemCount: all.length,
+                            itemCount: all.length + 1,
                             separatorBuilder: (_, __) => const SizedBox(width: 10),
                             itemBuilder: (context, i) {
+                              if (i == all.length) {
+                                // Create new preset card
+                                return GestureDetector(
+                                  onTap: () async {
+                                    final newPreset = current.copyWith(id: 'custom_${DateTime.now().millisecondsSinceEpoch}', name: 'Мой пресет ${customs.length + 1}');
+                                    await Navigator.push(context, MaterialPageRoute(builder: (_) => PresetEditorScreen(initial: newPreset)));
+                                  },
+                                  child: Container(
+                                    width: 110,
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey[200],
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(color: Colors.grey[400]!, width: 1, style: BorderStyle.solid),
+                                    ),
+                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                      Container(width: 32, height: 32, decoration: BoxDecoration(color: Colors.grey[400], shape: BoxShape.circle), child: const Icon(Icons.add, color: Colors.white, size: 18)),
+                                      const SizedBox(height: 6),
+                                      const Text('Создать', style: TextStyle(color: Colors.black87, fontSize: 11, fontWeight: FontWeight.w600)),
+                                    ]),
+                                  ),
+                                );
+                              }
                               final p = all[i];
                               final selected = p.id == current.id;
                               return GestureDetector(
                                 onTap: () async => await _presetService.setCurrent(p),
+                                onLongPress: () async {
+                                  if (p.id.startsWith('custom_')) {
+                                    final del = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Удалить пресет?'), content: Text('Удалить "${p.name}"?'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Удалить', style: TextStyle(color: Colors.red)))]));
+                                    if (del == true) await _presetService.deleteCustom(p.id);
+                                  }
+                                },
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 180),
                                   width: 110,

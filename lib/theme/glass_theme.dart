@@ -29,8 +29,18 @@ class GlassTheme {
         elevation: p.shadows ? 8 : 0,
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: p.surface.withOpacity(0.9),
+        backgroundColor: isDark ? p.backgroundBottom.withOpacity(0.96) : Colors.white.withOpacity(0.96),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p.radius)),
+        titleTextStyle: TextStyle(color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontSize: 18, fontWeight: FontWeight.w700),
+        contentTextStyle: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF333333), fontSize: 14, height: 1.4),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: isDark ? p.backgroundBottom : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(p.radius))),
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: isDark ? Colors.white : const Color(0xFF1A1A1A),
+        iconColor: p.primary,
       ),
     );
   }
