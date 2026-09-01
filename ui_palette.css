@@ -1,0 +1,56 @@
+/* UI Accent Palette (VS Code shows color chips for hex values) */
+
+:root {
+	/* Bold accents */
+	--electric-violet: #7C3AED; /* vibrant, techy */
+	--indigo-500: #6366F1;      /* balanced default primary */
+	--fuchsia-500: #EC4899;     /* playful secondary */
+	--azure-blue: #2563EB;      /* trustworthy blue */
+	--turquoise: #06B6D4;       /* fresh cyan */
+	--emerald: #10B981;         /* calm green */
+	--coral: #F97316;           /* warm accent */
+
+	/* Suggested role mapping */
+	--primary: var(--indigo-500);
+	--primary-variant: var(--electric-violet);
+	--accent: var(--turquoise);
+	--success: var(--emerald);
+	--warning: var(--coral);
+	--danger: #EF4444;          /* red-500 */
+
+	/* Backgrounds */
+	--bg-dark-1: #0B1021;
+	--bg-dark-2: #111827;
+	--bg-light-1: #EEF2FF;
+	--bg-light-2: #FFFFFF;
+}
+
+/* Gradient ideas (copy value into backgrounds where needed) */
+.gradient-dark {
+	/* #0B1021 → #111827 with accent sheen */
+	background: linear-gradient(180deg, #0B1021 0%, #0D1226 40%, #111827 100%);
+}
+
+.gradient-accent-dark {
+	/* violet → fuchsia */
+	background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+}
+
+.gradient-light {
+	/* light indigo wash */
+	background: linear-gradient(180deg, #EEF2FF 0%, #FFFFFF 100%);
+}
+
+.gradient-accent-light {
+	/* indigo → turquoise */
+	background: linear-gradient(135deg, #6366F1 0%, #06B6D4 100%);
+}
+
+/* Swatch helpers (optional for preview) */
+.swatch-primary { color: var(--primary); }
+.swatch-accent { color: var(--accent); }
+.swatch-success { color: var(--success); }
+.swatch-warning { color: var(--warning); }
+.swatch-danger { color: var(--danger); }
+
+
