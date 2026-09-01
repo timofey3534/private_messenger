@@ -23,6 +23,7 @@ dependencies:
   audioplayers: ^6.0.0 # For notification sounds
   socket_io_client: ^2.0.3+1 # WebSocket support
   flutter_secure_storage: ^9.2.2 # Hardware-backed secure storage (Keystore/Keychain)
+  flutter_vless: 1.1.5 # VLESS Reality/XHTTP via Xray (proxy-only, supports subscription share links)
   
 dev_dependencies:
   flutter_test:

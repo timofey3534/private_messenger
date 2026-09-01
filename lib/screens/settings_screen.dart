@@ -7,6 +7,7 @@ import '../services/storage_service.dart';
 import '../services/crypto_service.dart';
 import '../services/notification_service.dart';
 import '../services/preset_service.dart';
+import '../services/vless_service.dart';
 import '../theme/preset.dart';
 import '../widgets/themed_components.dart';
 import '../widgets/glass/glass_card.dart';
@@ -28,6 +29,7 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
   final CryptoService _cryptoService = CryptoService();
   final NotificationService _notificationService = NotificationService();
   final PresetService _presetService = PresetService();
+  final VlessService _vlessService = VlessService();
   
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -87,6 +89,8 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                         _buildThemeSection(),
                         const SizedBox(height: 24),
                         _buildGlassSection(),
+                        const SizedBox(height: 24),
+                        _buildVlessSection(),
                         const SizedBox(height: 24),
                         _buildAppearanceSection(),
                         const SizedBox(height: 24),
@@ -373,6 +377,88 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
               ),
             );
           },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVlessSection() {
+    return _buildSection(
+      title: 'Антицензура (VLESS)',
+      icon: Icons.shield_outlined,
+      children: [
+        ThemedCard(
+          child: Column(
+            children: [
+              ValueListenableBuilder<bool>(
+                valueListenable: _vlessService.isEnabled,
+                builder: (context, enabled, _) => SwitchListTile.adaptive(
+                  secondary: Icon(Icons.vpn_lock, color: ThemeService.primaryColor),
+                  title: const Text('VLESS XHTTP Reality'),
+                  subtitle: Text(enabled ? 'Трафик через Reality (messenger.example.com:443)' : 'Отключено — прямой коннект к 2115'),
+                  value: enabled,
+                  onChanged: (v) async {
+                    if (v) {
+                      final ok = await _vlessService.updateFromSubscription();
+                      if (!ok && mounted) _showSnackbar(_vlessService.lastError.value ?? 'Не удалось обновить подписку');
+                    }
+                    await _vlessService.setEnabled(v);
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+              const Divider(height: 1),
+              ValueListenableBuilder<String?>(
+                valueListenable: _vlessService.lastError,
+                builder: (context, err, _) => err == null ? const SizedBox.shrink() : ListTile(
+                  leading: Icon(Icons.error_outline, color: ThemeService.errorColor),
+                  title: Text(err, style: TextStyle(color: ThemeService.errorColor, fontSize: 12)),
+                  dense: true,
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: _vlessService.isRunning,
+                builder: (context, running, _) => ListTile(
+                  leading: Icon(running ? Icons.check_circle : Icons.hourglass_empty, color: running ? ThemeService.statusOnline : Colors.grey),
+                  title: Text(running ? 'Прокси 127.0.0.1:10808 активен' : 'Прокси не запущен'),
+                  subtitle: ValueListenableBuilder<String?>(
+                    valueListenable: _vlessService.currentShareLink,
+                    builder: (context, link, _) => Text(link == null ? 'Нет конфига' : '${link.substring(0, 24)}...', style: const TextStyle(fontSize: 11)),
+                  ),
+                  trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: () async {
+                    final ok = await _vlessService.updateFromSubscription();
+                    if (mounted) _showSnackbar(ok ? 'Подписка обновлена' : (_vlessService.lastError.value ?? 'Ошибка'));
+                    if (ok && _vlessService.isEnabled.value) await _vlessService.start();
+                    if (mounted) setState(() {});
+                  }),
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.link, color: ThemeService.primaryColor),
+                title: const Text('Ссылка подписки'),
+                subtitle: FutureBuilder<String>(
+                  future: _vlessService.getSubscriptionUrl(),
+                  builder: (context, snap) => Text(snap.data ?? '', style: const TextStyle(fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                trailing: const Icon(Icons.edit),
+                onTap: () async {
+                  final ctrl = TextEditingController(text: await _vlessService.getSubscriptionUrl());
+                  if (!mounted) return;
+                  final newUrl = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+                    title: const Text('Ссылка подписки'),
+                    content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'https://.../sub/...'), maxLines: 3),
+                    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')), TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Сохранить'))],
+                  ));
+                  if (newUrl != null && newUrl.isNotEmpty) {
+                    await _vlessService.setSubscriptionUrl(newUrl);
+                    await _vlessService.updateFromSubscription(subUrl: newUrl);
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import 'services/settings_service.dart';
 import 'services/notification_service.dart';
 import 'services/auth_lock_service.dart';
 import 'services/preset_service.dart';
+import 'services/vless_service.dart';
 import 'theme/glass_theme.dart';
 import 'screens/splash_screen.dart';
 
@@ -16,12 +17,14 @@ void main() async {
   final notificationService = NotificationService();
   final authLockService = AuthLockService();
   final presetService = PresetService();
+  final vlessService = VlessService();
   
   // Load settings and theme
   await Future.wait([
     themeService.load(),
     settingsService.load(),
     presetService.load('system'),
+    vlessService.load(),
     notificationService.initialize(),
     authLockService.initialize(),
   ]);
@@ -31,6 +34,13 @@ void main() async {
     themeService.applyPreset(presetService.current.value);
   });
   themeService.applyPreset(presetService.current.value);
+
+  // Auto-start VLESS proxy if enabled (RKN bypass)
+  if (vlessService.isEnabled.value) {
+    // Don't block startup — run in background
+    // ignore: unawaited_futures
+    vlessService.start();
+  }
 
   runApp(MyApp(
     themeService: themeService,
