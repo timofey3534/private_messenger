@@ -19,17 +19,17 @@ services:
       # Overridable — see backend/config.py and .env.example
       DATA_FOLDER: /app/data
       HOST: 0.0.0.0
-      PORT: 1337
+      PORT: 38237
       DATABASE_URL: sqlite:////app/data/private_messenger.db
       # SECRET_KEY / JWT_SECRET_KEY / CORS_ORIGINS / SOCKETIO_ASYNC_MODE come from .env
     volumes:
       - messenger_data:/app/data
     expose:
-      - "1337"
+      - "38237"
     # Host port NOT published in prod — Caddy is the only public entry (2115).
     # For local dev without Caddy, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:1337/').status in (200,404) else 1)"]
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:38237/').status in (200,404) else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3

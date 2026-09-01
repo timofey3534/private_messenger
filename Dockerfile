@@ -22,9 +22,9 @@ RUN mkdir -p /app/data
 
 # Healthcheck — Flask+SocketIO answers on / (404 is still “up”)
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:1337/').status in (200,404) else 1)" || exit 1
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:38237/').status in (200,404) else 1)" || exit 1
 
-EXPOSE 1337
+EXPOSE 38237
 
 # Apply DB migrations (best-effort, non-blocking) then start server.
 # websocket_app.py is the canonical entry (re-exports backend.app.main).

@@ -18,7 +18,7 @@
 # Public HTTPS — the only entry clients use
 https://messenger.example.com:2115 {
 	# WebSocket + REST + polling — keep headers for SocketIO
-	reverse_proxy messenger:1337 {
+	reverse_proxy messenger:38237 {
 		header_up Host {host}
 		header_up X-Real-IP {remote}
 		header_up X-Forwarded-For {remote}

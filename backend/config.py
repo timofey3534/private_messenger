@@ -22,4 +22,4 @@ DB_PATH = os.path.join(DATA_FOLDER, 'private_messenger.db')
 DATABASE_URL = os.getenv('DATABASE_URL', f'sqlite:///{DB_PATH}')
 
 SERVER_HOST = os.getenv('HOST', '0.0.0.0')
-SERVER_PORT = int(os.getenv('PORT', '1337'))
+SERVER_PORT = int(os.getenv('PORT', '38237'))

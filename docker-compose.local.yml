@@ -9,4 +9,4 @@ services:
     profiles: ["prod"]  # hide Caddy unless --profile prod
   messenger:
     ports:
-      - "38237:1337"  # any free host port for local dev without Caddy
+      - "38237:38237"  # any free host port for local dev without Caddy
