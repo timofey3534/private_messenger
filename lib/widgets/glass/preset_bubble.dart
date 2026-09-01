@@ -29,8 +29,8 @@ class PresetShareBubble extends StatelessWidget {
               Container(width: 32, height: 32, decoration: BoxDecoration(color: preset.primary, shape: BoxShape.circle, border: Border.all(color: Colors.white24)), child: Icon(Icons.palette, color: Colors.white, size: 18)),
               const SizedBox(width: 8),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(preset.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                Text('by ${preset.author}', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                Text(preset.name, style: TextStyle(color: preset.textPrimary, fontWeight: FontWeight.w700, fontSize: 14)),
+                Text('by ${preset.author}', style: TextStyle(color: preset.textPrimary.withOpacity(0.7), fontSize: 11)),
               ]),
             ],
           ),
@@ -49,7 +49,7 @@ class PresetShareBubble extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: Text('blur ${preset.blur.toInt()} • radius ${preset.radius.toInt()} • ${preset.brightness == Brightness.dark ? 'dark' : 'light'}', style: TextStyle(color: Colors.white70, fontSize: 11))),
+            Expanded(child: Text('blur ${preset.blur.toInt()} • radius ${preset.radius.toInt()} • ${preset.brightness == Brightness.dark ? 'dark' : 'light'}', style: TextStyle(color: preset.textPrimary.withOpacity(0.7), fontSize: 11))),
             const SizedBox(width: 8),
             ElevatedButton(
               onPressed: onApply,

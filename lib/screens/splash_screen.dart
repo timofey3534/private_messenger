@@ -77,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
           const SizedBox(height: 32),
           Text('Private Messenger', style: TextStyle(color: p.textPrimary, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
           const SizedBox(height: 12),
-          GlassCard(blur: p.blur, radius: 16, opacity: 0.12, surface: Colors.white, borderColor: p.primary, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text('E2E • Liquid Glass • 120Hz', style: TextStyle(color: p.textPrimary.withOpacity(0.85), fontSize: 13, fontWeight: FontWeight.w600)))),
+          GlassCard(blur: p.blur, radius: 16, opacity: 0.12, surface: p.surface, borderColor: p.primary, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text('E2E • Liquid Glass • 120Hz', style: TextStyle(color: p.textPrimary.withOpacity(0.85), fontSize: 13, fontWeight: FontWeight.w600)))),
         ],
       ),
     );
@@ -88,7 +88,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       blur: p.blur,
       radius: 28,
       opacity: 0.10,
-      surface: Colors.white,
+      surface: p.surface,
       borderColor: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 36),
       child: Row(

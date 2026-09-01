@@ -100,9 +100,9 @@ class _ProfileManagerScreenState extends State<ProfileManagerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final cardBg = Theme.of(context).cardColor;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-    final cardBg = isDark ? const Color(0xFF2C2C2E) : Colors.white;
     final labelColor = isDark ? ThemeService.textDarkSecondary : ThemeService.textSecondary;
 
     return Scaffold(

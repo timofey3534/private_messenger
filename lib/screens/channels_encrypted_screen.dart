@@ -570,25 +570,29 @@ class _ChannelsEncryptedScreenState extends State<ChannelsEncryptedScreen> {
                 return Container(
                   width: 240,
                   margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 12, offset: const Offset(0, 6)),
                     ],
                   ),
-                  child: InkWell(
+                  child: Material(
+                    color: Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () async {
-                      setState(() {
-                        _selectedChannelId = ch['id'] as int;
-                        _selectedChannelIsMember = isMember;
-                        _applySelectedChannel(ch);
-                      });
-                      await _loadPosts();
-                    },
-                    child: Column(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () async {
+                        setState(() {
+                          _selectedChannelId = ch['id'] as int;
+                          _selectedChannelIsMember = isMember;
+                          _applySelectedChannel(ch);
+                        });
+                        await _loadPosts();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(ch['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -611,6 +615,8 @@ class _ChannelsEncryptedScreenState extends State<ChannelsEncryptedScreen> {
                     ],
                   ),
                 ),
+                ),
+                ),
                 );
               },
             ),
@@ -618,12 +624,12 @@ class _ChannelsEncryptedScreenState extends State<ChannelsEncryptedScreen> {
         if (_selectedChannelId != null && _selectedChannel != null)
           Container(
             width: double.infinity,
-            color: Colors.purple.withOpacity(0.06),
+            color: ThemeService.primaryColor.withOpacity(0.06),
             padding: const EdgeInsets.all(12),
             margin: const EdgeInsets.only(top: 8),
             child: Row(
               children: [
-                const Icon(Icons.push_pin, size: 16, color: Color(0xFF8B5CF6)),
+                Icon(Icons.push_pin, size: 16, color: ThemeService.primaryColor),
                 const SizedBox(width: 6),
                 Expanded(
                   child: FutureBuilder<Map<String, dynamic>?>(

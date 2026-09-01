@@ -529,17 +529,21 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
             ? '${typingSet.first} is typing…'
             : 'Several people are typing…')
         : 'Online: ${members.length > 0 ? members.length : 0} · Members: ${members.length}';
+    final appBarBg = Theme.of(context).appBarTheme.backgroundColor ?? Theme.of(context).colorScheme.surface.withOpacity(0.6);
+    final appBarIconColor = Theme.of(context).appBarTheme.iconTheme?.color ?? Theme.of(context).colorScheme.onSurface;
+    final appBarTitleColor = Theme.of(context).appBarTheme.titleTextStyle?.color ?? appBarIconColor;
+    final subtitleColor = appBarTitleColor.withOpacity(0.7);
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Row(
         children: [
           Container(
             decoration: BoxDecoration(
-              color: ThemeService.translucentWhite(0.2),
+              color: appBarBg,
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: Icon(Icons.arrow_back, color: ThemeService.white),
+              icon: Icon(Icons.arrow_back, color: appBarIconColor),
               onPressed: () => Navigator.pop(context),
             ),
           ),
@@ -550,16 +554,16 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
               children: [
                 Text(
                   widget.groupName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: ThemeService.white,
+                    color: appBarTitleColor,
                     fontSize: 20,
                   ),
                 ),
                 Text(
                   typingText,
                   style: TextStyle(
-                    color: ThemeService.white70,
+                    color: subtitleColor,
                     fontSize: 14,
                   ),
                 ),
@@ -568,12 +572,12 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
           ),
           Container(
             decoration: BoxDecoration(
-              color: ThemeService.translucentWhite(0.2),
+              color: appBarBg,
               borderRadius: BorderRadius.circular(12),
             ),
             margin: const EdgeInsets.only(right: 12),
             child: IconButton(
-              icon: Icon(Icons.manage_accounts, color: ThemeService.white),
+              icon: Icon(Icons.manage_accounts, color: appBarIconColor),
               tooltip: 'Управление',
               onPressed: () {
                 Navigator.push(context, MaterialPageRoute(
@@ -584,22 +588,22 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
           ),
           Container(
             decoration: BoxDecoration(
-              color: ThemeService.translucentWhite(0.2),
+              color: appBarBg,
               borderRadius: BorderRadius.circular(12),
             ),
             margin: const EdgeInsets.only(right: 12),
             child: IconButton(
-              icon: Icon(Icons.info_outline, color: ThemeService.white),
+              icon: Icon(Icons.info_outline, color: appBarIconColor),
               onPressed: _openGroupInfoSheet,
             ),
           ),
           Container(
             decoration: BoxDecoration(
-              color: ThemeService.translucentWhite(0.2),
+              color: appBarBg,
               borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: Icon(Icons.refresh, color: ThemeService.white),
+              icon: Icon(Icons.refresh, color: appBarIconColor),
               onPressed: _load,
             ),
           ),
@@ -752,7 +756,7 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.25 : 1.0),
                 borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: Colors.grey[200]!),
+                border: Border.all(color: Theme.of(context).dividerColor),
                 boxShadow: [
                   BoxShadow(
                     color: Theme.of(context).shadowColor.withOpacity(0.1),
@@ -780,11 +784,11 @@ class _GroupsChatScreenState extends State<GroupsChatScreen> with TickerProvider
                       constraints: BoxConstraints(maxHeight: 150),
                       child: TextField(
                         controller: _controller,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Type a message...',
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          hintStyle: TextStyle(color: Colors.grey),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          hintStyle: TextStyle(color: Theme.of(context).hintColor),
                         ),
                         maxLines: null,
                         scrollController: _inputScrollController,

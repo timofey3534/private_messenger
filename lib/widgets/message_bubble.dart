@@ -331,7 +331,7 @@ class _MessageActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? const Color(0xFF2C2C2E) : Colors.white;
+    final bg = Theme.of(context).bottomSheetTheme.backgroundColor ?? (isDark ? const Color(0xFF2C2C2E) : Colors.white);
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
     return Container(

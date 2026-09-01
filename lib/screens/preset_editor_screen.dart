@@ -59,8 +59,8 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
           _section('Типографика'),
           _slider('Density', preset.density, 0.8, 1.3, (v) => setState(() => preset = preset.copyWith(density: v))),
           _section('Эффекты'),
-          SwitchListTile(title: const Text('Тени', style: TextStyle(color: Colors.white)), value: preset.shadows, onChanged: (v) => setState(() => preset = preset.copyWith(shadows: v))),
-          SwitchListTile(title: const Text('Glass border', style: TextStyle(color: Colors.white)), value: preset.glassBorder, onChanged: (v) => setState(() => preset = preset.copyWith(glassBorder: v))),
+          SwitchListTile(title: Text('Тени', style: TextStyle(color: preset.textPrimary)), value: preset.shadows, onChanged: (v) => setState(() => preset = preset.copyWith(shadows: v))),
+          SwitchListTile(title: Text('Glass border', style: TextStyle(color: preset.textPrimary)), value: preset.glassBorder, onChanged: (v) => setState(() => preset = preset.copyWith(glassBorder: v))),
           const SizedBox(height: 16),
           _section('Производительность'),
           _perfSelector(perf),
@@ -75,11 +75,11 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
     );
   }
 
-  Widget _section(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 8), child: Text(t, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13)));
+  Widget _section(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 8), child: Text(t, style: TextStyle(color: preset.textPrimary.withOpacity(0.7), fontWeight: FontWeight.w700, fontSize: 13)));
 
   Widget _slider(String label, double value, double min, double max, ValueChanged<double> onChanged) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: const TextStyle(color: Colors.white)), Text(value.toStringAsFixed(1), style: const TextStyle(color: Colors.white70))]),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: TextStyle(color: preset.textPrimary)), Text(value.toStringAsFixed(1), style: TextStyle(color: preset.textPrimary.withOpacity(0.7)))]),
       Slider(value: value, min: min, max: max, activeColor: preset.primary, onChanged: onChanged),
     ]);
   }
@@ -95,18 +95,18 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.06), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)),
+          decoration: BoxDecoration(color: preset.surface.withOpacity(0.08), borderRadius: BorderRadius.circular(12), border: Border.all(color: preset.textPrimary.withOpacity(0.12))),
           child: Row(
             children: [
-              Container(width: 36, height: 36, decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white24, width: 1))),
+              Container(width: 36, height: 36, decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: preset.textPrimary.withOpacity(0.12), width: 1))),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
-                Text('#${color.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}', style: const TextStyle(color: Colors.white70, fontFamily: 'monospace', fontSize: 11)),
+                Text(label, style: TextStyle(color: preset.textPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+                Text('#${color.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}', style: TextStyle(color: preset.textPrimary.withOpacity(0.7), fontFamily: 'monospace', fontSize: 11)),
               ])),
               Icon(Icons.color_lens, color: color, size: 20),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right, color: Colors.white30, size: 18),
+              Icon(Icons.chevron_right, color: preset.textPrimary.withOpacity(0.3), size: 18),
             ],
           ),
         ),
@@ -116,7 +116,7 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
 
   Widget _perfSelector(String current) {
     const modes = {'balanced': 'Баланс', 'performance': 'Производительность', 'beauty': 'Красота', 'high': '120Гц'};
-    return Column(children: modes.entries.map((e) => RadioListTile<String>(title: Text(e.value, style: const TextStyle(color: Colors.white)), value: e.key, groupValue: current, onChanged: (v) { if (v != null) { presetService.setPerf(v); setState(() {}); } }, activeColor: preset.primary)).toList());
+    return Column(children: modes.entries.map((e) => RadioListTile<String>(title: Text(e.value, style: TextStyle(color: preset.textPrimary)), value: e.key, groupValue: current, onChanged: (v) { if (v != null) { presetService.setPerf(v); setState(() {}); } }, activeColor: preset.primary)).toList());
   }
 
   Future<void> _save() async {

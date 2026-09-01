@@ -584,7 +584,7 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.25 : 1.0),
               borderRadius: BorderRadius.circular(25),
-              border: Border.all(color: ThemeService.grey(200)),
+              border: Border.all(color: Theme.of(context).dividerColor),
               boxShadow: [
                 BoxShadow(
                   color: Theme.of(context).shadowColor.withOpacity(0.1),
@@ -608,11 +608,11 @@ class _ChatScreenState extends State<ChatScreen> with TickerProviderStateMixin {
                   constraints: BoxConstraints(maxHeight: 150),
             child: TextField(
               controller: _messageController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Type a secure message...',
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                hintStyle: TextStyle(color: ThemeService.white60),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                hintStyle: TextStyle(color: Theme.of(context).hintColor),
               ),
               maxLines: null,
                   scrollController: _inputScrollController,

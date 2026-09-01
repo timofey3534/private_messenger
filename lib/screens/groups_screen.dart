@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import '../services/theme_service.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key});
@@ -124,12 +125,12 @@ class _GroupsScreenState extends State<GroupsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Groups'),
-        backgroundColor: const Color(0xFF8B5CF6),
+        backgroundColor: ThemeService.primaryColor,
         foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _createGroupDialog,
-        backgroundColor: const Color(0xFF8B5CF6),
+        backgroundColor: ThemeService.primaryColor,
         child: const Icon(Icons.group_add, color: Colors.white),
       ),
       body: _loading

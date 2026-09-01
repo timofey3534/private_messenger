@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
+import '../services/theme_service.dart';
 
 class ChannelsScreen extends StatefulWidget {
   const ChannelsScreen({super.key});
@@ -135,13 +136,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Channels'),
-        backgroundColor: const Color(0xFF8B5CF6),
+        backgroundColor: ThemeService.primaryColor,
         foregroundColor: Colors.white,
       ),
       floatingActionButton: isAdmin
           ? FloatingActionButton(
               onPressed: _createChannelDialog,
-              backgroundColor: const Color(0xFF8B5CF6),
+              backgroundColor: ThemeService.primaryColor,
               child: const Icon(Icons.add, color: Colors.white),
             )
           : null,
@@ -173,7 +174,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                 if (_selectedChannelId != null)
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(color: Colors.white),
+                    decoration: BoxDecoration(color: Theme.of(context).cardColor),
                     child: Row(
                       children: [
                         Expanded(

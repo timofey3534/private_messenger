@@ -141,7 +141,7 @@ class _AuthScreenState extends State<AuthScreen> {
       blur: p.blur,
       radius: p.radius,
       opacity: 0.14,
-      surface: Colors.white,
+      surface: p.surface,
       borderColor: p.primary,
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -210,7 +210,7 @@ class _AuthScreenState extends State<AuthScreen> {
         prefixIcon: Icon(icon, color: p.primary, size: 20),
         suffixIcon: suffix,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.06),
+        fillColor: p.surface.withOpacity(0.06),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.white.withOpacity(0.08))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.primary, width: 1.5)),

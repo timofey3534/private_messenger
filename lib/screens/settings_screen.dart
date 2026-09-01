@@ -283,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(current.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                        Text('by ${current.author} • blur ${current.blur.toInt()} • ${current.brightness == Brightness.dark ? 'dark' : 'light'}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                        Text('by ${current.author} • blur ${current.blur.toInt()} • ${current.brightness == Brightness.dark ? 'dark' : 'light'}', style: TextStyle(color: current.textPrimary.withOpacity(0.7), fontSize: 12)),
                       ])),
                       IconButton(icon: const Icon(Icons.edit), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetEditorScreen(initial: current)))),
                     ]),
@@ -342,7 +342,7 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                     Container(width: 32, height: 32, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
                                     const SizedBox(height: 6),
-                                    Text(p.name, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                                    Text(p.name, style: TextStyle(color: p.textPrimary, fontSize: 11, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
                                   ]),
                                 ),
                               );
@@ -354,18 +354,19 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                     const SizedBox(height: 12),
                     ValueListenableBuilder<String>(
                       valueListenable: _presetService.perfMode,
-                      builder: (context, perf, _) => Row(children: [
-                        const Text('Режим:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        const SizedBox(width: 8),
-                        ...['balanced', 'performance', 'beauty', 'high'].map((m) => Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: Text(m, style: const TextStyle(fontSize: 11)),
-                            selected: perf == m,
-                            onSelected: (_) => _presetService.setPerf(m),
-                          ),
-                        )),
-                      ]),
+                      builder: (context, perf, _) => Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          const Text('Режим:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                          ...['balanced', 'performance', 'beauty', 'high'].map((m) => ChoiceChip(
+                                label: Text(m, style: const TextStyle(fontSize: 11)),
+                                selected: perf == m,
+                                onSelected: (_) => _presetService.setPerf(m),
+                              )),
+                        ],
+                      ),
                     ),
                   ],
                 ),

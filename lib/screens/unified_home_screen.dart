@@ -459,13 +459,16 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
 
   // ── Mobile layout (current full-screen design) ─────────────────────────────
   Widget _buildMobileLayout(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF2F2F7);
-    final surfaceColor = isDark ? const Color(0xFF2C2C2E) : Colors.white;
+    return ValueListenableBuilder(
+      valueListenable: PresetService().current,
+      builder: (context, preset, _) {
+        final isDark = preset.brightness == Brightness.dark;
+        final bgColor = preset.backgroundBottom;
+        final surfaceColor = preset.surface.withOpacity(preset.opacity);
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: bgColor,
+        return Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: bgColor,
       drawer: _buildSideDrawer(),
       floatingActionButton: FloatingActionButton(
         onPressed: _showNewChatMenu,
@@ -521,17 +524,23 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
           ],
         ),
       ),
+        );
+      },
     );
   }
 
   // ── Desktop layout (TG-style: sidebar left, chat right) ───────────────────
   Widget _buildDesktopLayout(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sidebarBg = isDark ? const Color(0xFF212121) : const Color(0xFFFFFFFF);
-    final dividerColor = isDark ? const Color(0xFF333333) : const Color(0xFFE0E0E0);
+    return ValueListenableBuilder(
+      valueListenable: PresetService().current,
+      builder: (context, preset, _) {
+        final isDark = preset.brightness == Brightness.dark;
+        final sidebarBg = preset.surface.withOpacity(preset.opacity);
+        final dividerColor = Theme.of(context).dividerColor;
+        final backgroundColor = preset.backgroundBottom;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF171717) : const Color(0xFFEEF2F5),
+        return Scaffold(
+          backgroundColor: backgroundColor,
       floatingActionButton: FloatingActionButton(
         onPressed: _showNewChatMenu,
         backgroundColor: ThemeService.primaryColor,
@@ -611,6 +620,8 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
           ),
         ],
       ),
+        );
+      },
     );
   }
 
@@ -776,20 +787,27 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
   // Welcome pane is now rendered by _DetailPanel/_WelcomePane below the class.
 
   Widget _buildSearchField(bool isDark) {
-    return TextField(
-      controller: _searchController,
-      decoration: InputDecoration(
-        hintText: 'Поиск',
-        prefixIcon: const Icon(Icons.search, size: 20),
-        filled: true,
-        fillColor: isDark ? const Color(0xFF3A3A3C) : const Color(0xFFE5E5EA),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-        isDense: true,
-      ),
+    return ValueListenableBuilder(
+      valueListenable: PresetService().current,
+      builder: (context, preset, _) {
+        final fillColor = Theme.of(context).inputDecorationTheme.fillColor ??
+            preset.surface.withOpacity(0.08);
+        return TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Поиск',
+            prefixIcon: const Icon(Icons.search, size: 20),
+            filled: true,
+            fillColor: fillColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+            isDense: true,
+          ),
+        );
+      },
     );
   }
 
@@ -2206,9 +2224,12 @@ class _WelcomePane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF171717) : const Color(0xFFEEF2F5),
+    return ValueListenableBuilder(
+      valueListenable: PresetService().current,
+      builder: (context, preset, _) {
+        final isDark = preset.brightness == Brightness.dark;
+        return Scaffold(
+          backgroundColor: preset.backgroundBottom,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2250,6 +2271,8 @@ class _WelcomePane extends StatelessWidget {
           ],
         ),
       ),
+        );
+      },
     );
   }
 }
