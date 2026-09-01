@@ -18,7 +18,9 @@
 # Public HTTPS — the only entry clients use
 https://messenger.example.com:2115 {
 	tls {
-		dns desec {env.DESEC_TOKEN}
+		dns desec {
+			token {env.DESEC_TOKEN}
+		}
 		propagation_delay 240s
 		propagation_timeout 600s
 	}
