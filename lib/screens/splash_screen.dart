@@ -1,201 +1,133 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'dart:math' as math;
-import '../screens/auth_screen.dart';
-import '../services/theme_service.dart';
+import 'package:flutter/material.dart';
+import '../services/preset_service.dart';
+import '../theme/preset.dart';
+import '../widgets/glass/glass_card.dart';
+import 'auth_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
-
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
-  late AnimationController _rotationController;
-  late AnimationController _scaleController;
-  late AnimationController _fadeController;
-  late Animation<double> _rotationAnimation;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-  bool _isDisposed = false;
+  late final AnimationController _rotCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+  late final AnimationController _scaleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
+  late final AnimationController _fadeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..forward();
+  late final Animation<double> _scale = CurvedAnimation(parent: _scaleCtrl, curve: Curves.elasticOut);
+  late final Animation<double> _fade = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn);
 
   @override
   void initState() {
     super.initState();
-    
-    _rotationController = AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    );
-    
-    _scaleController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
-      vsync: this,
-    );
-    
-    _fadeController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-
-    _rotationAnimation = Tween<double>(
-      begin: 0,
-      end: 2 * math.pi,
-    ).animate(CurvedAnimation(
-      parent: _rotationController,
-      curve: Curves.easeInOut,
-    ));
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _scaleController,
-      curve: Curves.elasticOut,
-    ));
-
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    ));
-
-    _startAnimations();
-  }
-
-  void _startAnimations() async {
-    if (!mounted || _isDisposed) return;
-    _scaleController.forward();
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted || _isDisposed) return;
-    _rotationController.repeat();
-    _fadeController.forward();
-    
-    await Future.delayed(const Duration(seconds: 3));
-    
-    if (mounted && !_isDisposed) {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const AuthScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          transitionDuration: const Duration(milliseconds: 800),
-        ),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              // Используем адаптивные цвета из активной темы
-              ThemeService.primaryLightColor,
-              ThemeService.primaryColor,
-              ThemeService.accentColor,
-              ThemeService.primaryDarkColor,
-            ],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedBuilder(
-                animation: _scaleAnimation,
-                builder: (context, child) {
-                  return Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: AnimatedBuilder(
-                      animation: _rotationAnimation,
-                      builder: (context, child) {
-                        return Transform.rotate(
-                          angle: _rotationAnimation.value,
-                          child: Container(
-                            width: 120,
-                            height: 120,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  ThemeService.white.withOpacity(0.3),
-                                  ThemeService.white.withOpacity(0.1),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(30),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: ThemeService.translucentBlack(0.3),
-                                  blurRadius: 30,
-                                  offset: const Offset(0, 15),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.security,
-                              size: 60,
-                              color: ThemeService.white,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 40),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Text(
-                  'Private Messenger',
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: ThemeService.white,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FadeTransition(
-                opacity: _fadeAnimation,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: ThemeService.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(25),
-                  ),
-                  child: Text(
-                    'Quantum-Safe Encryption',
-                    style: TextStyle(
-                      fontSize: 18,
-                      color: ThemeService.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      Navigator.pushReplacement(context, PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const AuthScreen(),
+        transitionDuration: const Duration(milliseconds: 600),
+        transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+      ));
+    });
   }
 
   @override
   void dispose() {
-    _isDisposed = true;
-    _rotationController.dispose();
-    _scaleController.dispose();
-    _fadeController.dispose();
+    _rotCtrl.dispose();
+    _scaleCtrl.dispose();
+    _fadeCtrl.dispose();
     super.dispose();
   }
-} 
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<GlassPreset>(
+      valueListenable: PresetService().current,
+      builder: (context, preset, _) {
+        final isWide = MediaQuery.of(context).size.width >= 700;
+        return Scaffold(
+          body: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [preset.backgroundTop, preset.backgroundBottom, preset.primary.withOpacity(0.6)],
+              ),
+            ),
+            child: Center(
+              child: FadeTransition(
+                opacity: _fade,
+                child: isWide ? _buildWide(preset) : _buildNarrow(preset),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNarrow(GlassPreset p) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _logo(p),
+          const SizedBox(height: 32),
+          Text('Private Messenger', style: TextStyle(color: p.textPrimary, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+          const SizedBox(height: 12),
+          GlassCard(blur: p.blur, radius: 16, opacity: 0.12, surface: Colors.white, borderColor: p.primary, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text('E2E • Liquid Glass • 120Hz', style: TextStyle(color: p.textPrimary.withOpacity(0.85), fontSize: 13, fontWeight: FontWeight.w600)))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWide(GlassPreset p) {
+    return GlassCard(
+      blur: p.blur,
+      radius: 28,
+      opacity: 0.10,
+      surface: Colors.white,
+      borderColor: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 36),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _logo(p),
+          const SizedBox(width: 36),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Private Messenger', style: TextStyle(color: p.textPrimary, fontSize: 36, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              Text('Secure E2E Encrypted Chat', style: TextStyle(color: p.textPrimary.withOpacity(0.7), fontSize: 14)),
+              const SizedBox(height: 12),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: p.primary.withOpacity(0.9), borderRadius: BorderRadius.circular(20)), child: const Text('Quantum-Safe • Liquid Glass', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _logo(GlassPreset p) {
+    return ScaleTransition(
+      scale: _scale,
+      child: RotationTransition(
+        turns: Tween(begin: 0.0, end: 0.08).animate(CurvedAnimation(parent: _rotCtrl, curve: Curves.easeInOut)),
+        child: Container(
+          width: 110,
+          height: 110,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [p.primary, p.secondary], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [BoxShadow(color: p.primary.withOpacity(0.4), blurRadius: 24, offset: const Offset(0, 12))],
+          ),
+          child: const Icon(Icons.shield_rounded, size: 56, color: Colors.white),
+        ),
+      ),
+    );
+  }
+}

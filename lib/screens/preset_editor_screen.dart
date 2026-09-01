@@ -42,8 +42,8 @@ class _PresetEditorScreenState extends State<PresetEditorScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Preview
-          GlassCard(blur: preset.blur, radius: preset.radius, opacity: preset.opacity, surface: preset.surface, borderColor: preset.primary, child: Container(height: 120, padding: const EdgeInsets.all(12), child: Row(children: [Expanded(child: PresetShareBubble(preset: preset, isMe: true, onApply: () {})),]))),
+          // Preview — no fixed height, avoids overflow on narrow screens
+          GlassCard(blur: preset.blur, radius: preset.radius, opacity: preset.opacity, surface: preset.surface, borderColor: preset.primary, child: Padding(padding: const EdgeInsets.all(12), child: PresetShareBubble(preset: preset, isMe: true, onApply: () {}))),
           const SizedBox(height: 16),
           _section('Цвета'),
           _colorPicker('Primary', preset.primary, (c) => setState(() => preset = preset.copyWith(primary: c))),
