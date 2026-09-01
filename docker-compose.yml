@@ -27,8 +27,8 @@ services:
     expose:
       - "1337"
     ports:
-      # Local dev without Caddy — comment out in prod if you only want :2115 via Caddy
-      - "1337:1337"
+      # Local dev without Caddy — host 13337 to avoid VPS conflict on 1337
+      - "13337:1337"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:1337/').status in (200,404) else 1)"]
       interval: 30s
