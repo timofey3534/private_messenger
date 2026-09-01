@@ -6,6 +6,8 @@
 	# DNS-01 via deSEC — no need to open port 80
 	acme_dns desec {
 		token {env.DESEC_TOKEN}
+		propagation_delay 240s
+		propagation_timeout 600s
 	}
 	# Optional: persist certs, admin off
 	admin off
