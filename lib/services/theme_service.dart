@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/preset.dart';
 
 class ThemeService {
   static final ThemeService _instance = ThemeService._internal();
@@ -114,6 +115,18 @@ class ThemeService {
         : [palette[0], palette[1]];
     _bgLight = [palette[4], palette[5]];
     _bgDark = [palette[6], palette[7]];
+  }
+
+  /// Sync legacy ThemeService palette from GlassPreset — keeps old screens
+  /// (which still use ThemeService.primaryColor etc.) in sync with new Glass.
+  void applyPreset(GlassPreset p) {
+    _primary = p.primary;
+    _primaryDark = p.primary.withOpacity(0.85);
+    _primaryLight = p.secondary;
+    _accent = p.secondary;
+    _primaryGradient = [p.primary, p.secondary];
+    _bgLight = [p.backgroundTop, p.backgroundBottom];
+    _bgDark = [p.backgroundTop, p.backgroundBottom];
   }
 
   // accent -> [p, pDark, pLight, accentVariant, bgLight1, bgLight2, bgDark1, bgDark2]

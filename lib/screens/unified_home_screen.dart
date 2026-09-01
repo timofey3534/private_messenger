@@ -12,7 +12,9 @@ import 'settings_screen.dart';
 import 'friend_requests_screen.dart';
 import '../services/notification_service.dart';
 import '../services/theme_service.dart';
+import '../services/preset_service.dart';
 import '../widgets/themed_components.dart';
+import '../widgets/glass/glass_card.dart';
 
 class UnifiedHomeScreen extends StatefulWidget {
   final String username;
@@ -538,14 +540,18 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       body: Row(
         children: [
-          // ── Left sidebar ──────────────────────────────────────────
+          // ── Left sidebar — Liquid Glass when blur>0 ──────────────────
           SizedBox(
             width: 320,
-            child: Material(
-              color: sidebarBg,
-              child: Column(
-                children: [
-                  _buildSidebarHeader(isDark),
+            child: ValueListenableBuilder(
+              valueListenable: PresetService().current,
+              builder: (context, preset, _) {
+                final isGlass = preset.blur > 0 && PresetService().perfMode.value != 'performance';
+                final glassChild = Material(
+                  color: isGlass ? Colors.transparent : sidebarBg,
+                  child: Column(
+                    children: [
+                      _buildSidebarHeader(isDark),
                   // Search
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
@@ -580,6 +586,21 @@ class _UnifiedHomeScreenState extends State<UnifiedHomeScreen> with TickerProvid
                   ),
                 ],
               ),
+            );
+                if (isGlass) {
+                  return GlassCard(
+                    blur: preset.blur,
+                    radius: 0,
+                    opacity: preset.opacity,
+                    surface: preset.surface,
+                    borderColor: preset.primary,
+                    glassBorder: preset.glassBorder,
+                    shadows: preset.shadows,
+                    child: glassChild,
+                  );
+                }
+                return glassChild;
+              },
             ),
           ),
           // ── Divider ───────────────────────────────────────────────

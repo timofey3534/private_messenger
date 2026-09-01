@@ -6,8 +6,12 @@ import '../services/auth_lock_service.dart';
 import '../services/storage_service.dart';
 import '../services/crypto_service.dart';
 import '../services/notification_service.dart';
+import '../services/preset_service.dart';
+import '../theme/preset.dart';
 import '../widgets/themed_components.dart';
+import '../widgets/glass/glass_card.dart';
 import 'auth_screen.dart';
+import 'preset_editor_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,6 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
   final StorageService _storageService = StorageService();
   final CryptoService _cryptoService = CryptoService();
   final NotificationService _notificationService = NotificationService();
+  final PresetService _presetService = PresetService();
   
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -80,6 +85,8 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
                     child: ListView(
                       children: [
                         _buildThemeSection(),
+                        const SizedBox(height: 24),
+                        _buildGlassSection(),
                         const SizedBox(height: 24),
                         _buildAppearanceSection(),
                         const SizedBox(height: 24),
@@ -255,6 +262,91 @@ class _SettingsScreenState extends State<SettingsScreen> with TickerProviderStat
 
   Color _contrastFor(Color bg) {
     return bg.computeLuminance() > 0.4 ? Colors.black : Colors.white;
+  }
+
+  Widget _buildGlassSection() {
+    return _buildSection(
+      title: 'Liquid Glass',
+      icon: Icons.blur_on_rounded,
+      children: [
+        ValueListenableBuilder<GlassPreset>(
+          valueListenable: _presetService.current,
+          builder: (context, current, _) {
+            return ThemedCard(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Container(width: 40, height: 40, decoration: BoxDecoration(gradient: LinearGradient(colors: [current.primary, current.secondary]), shape: BoxShape.circle)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(current.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                        Text('by ${current.author} • blur ${current.blur.toInt()} • ${current.brightness == Brightness.dark ? 'dark' : 'light'}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                      ])),
+                      IconButton(icon: const Icon(Icons.edit), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PresetEditorScreen(initial: current)))),
+                    ]),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 90,
+                      child: ValueListenableBuilder<List<GlassPreset>>(
+                        valueListenable: _presetService.customs,
+                        builder: (context, customs, _) {
+                          final all = _presetService.allPresets;
+                          return ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: all.length,
+                            separatorBuilder: (_, __) => const SizedBox(width: 10),
+                            itemBuilder: (context, i) {
+                              final p = all[i];
+                              final selected = p.id == current.id;
+                              return GestureDetector(
+                                onTap: () async => await _presetService.setCurrent(p),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  width: 110,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(colors: [p.backgroundTop, p.backgroundBottom], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: selected ? p.primary : Colors.transparent, width: 2),
+                                  ),
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    Container(width: 32, height: 32, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
+                                    const SizedBox(height: 6),
+                                    Text(p.name, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+                                  ]),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ValueListenableBuilder<String>(
+                      valueListenable: _presetService.perfMode,
+                      builder: (context, perf, _) => Row(children: [
+                        const Text('Режим:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                        const SizedBox(width: 8),
+                        ...['balanced', 'performance', 'beauty', 'high'].map((m) => Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(m, style: const TextStyle(fontSize: 11)),
+                            selected: perf == m,
+                            onSelected: (_) => _presetService.setPerf(m),
+                          ),
+                        )),
+                      ]),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
   }
 
   Widget _buildAppearanceSection() {

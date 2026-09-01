@@ -3,6 +3,8 @@ import 'services/theme_service.dart';
 import 'services/settings_service.dart';
 import 'services/notification_service.dart';
 import 'services/auth_lock_service.dart';
+import 'services/preset_service.dart';
+import 'theme/glass_theme.dart';
 import 'screens/splash_screen.dart';
 
 void main() async {
@@ -13,51 +15,62 @@ void main() async {
   final settingsService = SettingsService();
   final notificationService = NotificationService();
   final authLockService = AuthLockService();
+  final presetService = PresetService();
   
   // Load settings and theme
   await Future.wait([
     themeService.load(),
     settingsService.load(),
+    presetService.load('system'),
     notificationService.initialize(),
     authLockService.initialize(),
   ]);
 
+  // Keep legacy ThemeService in sync with Glass preset (for old screens)
+  presetService.current.addListener(() {
+    themeService.applyPreset(presetService.current.value);
+  });
+  themeService.applyPreset(presetService.current.value);
+
   runApp(MyApp(
     themeService: themeService,
     settingsService: settingsService,
+    presetService: presetService,
   ));
 }
 
 class MyApp extends StatelessWidget {
   final ThemeService themeService;
   final SettingsService settingsService;
+  final PresetService presetService;
 
   const MyApp({
     super.key,
     required this.themeService,
     required this.settingsService,
+    required this.presetService,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeService.themeMode,
-      builder: (context, themeMode, child) {
-        return ValueListenableBuilder<String>(
-          valueListenable: themeService.colorPreset,
-          builder: (context, colorPreset, child) {
-            return ValueListenableBuilder<double>(
-              valueListenable: settingsService.fontSize,
-              builder: (context, fontSize, child) {
-                return MaterialApp(
-                  title: 'Private Messenger',
-                  debugShowCheckedModeBanner: false,
-                  themeMode: themeMode,
-                  theme: _buildLightTheme(colorPreset, fontSize),
-                  darkTheme: _buildDarkTheme(colorPreset, fontSize),
-                  home: const SplashScreen(),
-                );
-              },
+    return ValueListenableBuilder(
+      valueListenable: presetService.current,
+      builder: (context, preset, _) {
+        return ValueListenableBuilder<double>(
+          valueListenable: settingsService.fontSize,
+          builder: (context, fontSize, child) {
+            final glassTheme = GlassTheme.fromPreset(preset);
+            // Apply font scale
+            final scaled = glassTheme.copyWith(
+              textTheme: _scaleTextTheme(glassTheme.textTheme, fontSize * preset.density),
+            );
+            return MaterialApp(
+              title: 'Private Messenger',
+              debugShowCheckedModeBanner: false,
+              theme: scaled,
+              darkTheme: scaled,
+              themeMode: ThemeMode.dark,
+              home: const SplashScreen(),
             );
           },
         );

@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../theme/preset.dart';
+import '../services/preset_service.dart';
+import '../services/storage_service.dart';
+import '../services/websocket_service.dart';
+import '../widgets/glass/glass_card.dart';
+import '../widgets/glass/preset_bubble.dart';
+
+class PresetEditorScreen extends StatefulWidget {
+  final GlassPreset initial;
+  const PresetEditorScreen({super.key, required this.initial});
+
+  @override
+  State<PresetEditorScreen> createState() => _PresetEditorScreenState();
+}
+
+class _PresetEditorScreenState extends State<PresetEditorScreen> {
+  late GlassPreset preset;
+  final presetService = PresetService();
+  final storage = StorageService();
+
+  @override
+  void initState() {
+    super.initState();
+    preset = widget.initial;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final perf = presetService.perfMode.value;
+    return Scaffold(
+      backgroundColor: preset.backgroundBottom,
+      appBar: AppBar(
+        backgroundColor: preset.surface.withOpacity(0.6),
+        title: Text('Редактор: ${preset.name}', style: TextStyle(color: preset.textPrimary)),
+        actions: [
+          IconButton(icon: const Icon(Icons.share), onPressed: _sharePreset, tooltip: 'Поделиться в чате'),
+          IconButton(icon: const Icon(Icons.save), onPressed: _save),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Preview
+          GlassCard(blur: preset.blur, radius: preset.radius, opacity: preset.opacity, surface: preset.surface, borderColor: preset.primary, child: Container(height: 120, padding: const EdgeInsets.all(12), child: Row(children: [Expanded(child: PresetShareBubble(preset: preset, isMe: true, onApply: () {})),]))),
+          const SizedBox(height: 16),
+          _section('Цвета'),
+          _colorPicker('Primary', preset.primary, (c) => setState(() => preset = preset.copyWith(primary: c))),
+          _colorPicker('Secondary', preset.secondary, (c) => setState(() => preset = preset.copyWith(secondary: c))),
+          _colorPicker('Фон верх', preset.backgroundTop, (c) => setState(() => preset = preset.copyWith(backgroundTop: c))),
+          _colorPicker('Фон низ', preset.backgroundBottom, (c) => setState(() => preset = preset.copyWith(backgroundBottom: c))),
+          _section('Glass'),
+          _slider('Blur', preset.blur, 0, 30, (v) => setState(() => preset = preset.copyWith(blur: v))),
+          _slider('Radius', preset.radius, 8, 32, (v) => setState(() => preset = preset.copyWith(radius: v))),
+          _slider('Opacity', preset.opacity, 0.05, 0.9, (v) => setState(() => preset = preset.copyWith(opacity: v))),
+          _slider('Saturation', preset.saturation, 0.5, 2.0, (v) => setState(() => preset = preset.copyWith(saturation: v))),
+          _section('Типографика'),
+          _slider('Density', preset.density, 0.8, 1.3, (v) => setState(() => preset = preset.copyWith(density: v))),
+          _section('Эффекты'),
+          SwitchListTile(title: const Text('Тени', style: TextStyle(color: Colors.white)), value: preset.shadows, onChanged: (v) => setState(() => preset = preset.copyWith(shadows: v))),
+          SwitchListTile(title: const Text('Glass border', style: TextStyle(color: Colors.white)), value: preset.glassBorder, onChanged: (v) => setState(() => preset = preset.copyWith(glassBorder: v))),
+          const SizedBox(height: 16),
+          _section('Производительность'),
+          _perfSelector(perf),
+          const SizedBox(height: 24),
+          Row(children: [
+            Expanded(child: ElevatedButton(onPressed: _apply, style: ElevatedButton.styleFrom(backgroundColor: preset.primary), child: const Text('Применить', style: TextStyle(color: Colors.white)))),
+            const SizedBox(width: 12),
+            Expanded(child: OutlinedButton(onPressed: _sharePreset, child: const Text('Поделиться'))),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 8), child: Text(t, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 13)));
+
+  Widget _slider(String label, double value, double min, double max, ValueChanged<double> onChanged) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: const TextStyle(color: Colors.white)), Text(value.toStringAsFixed(1), style: const TextStyle(color: Colors.white70))]),
+      Slider(value: value, min: min, max: max, activeColor: preset.primary, onChanged: onChanged),
+    ]);
+  }
+
+  Widget _colorPicker(String label, Color color, ValueChanged<Color> onChanged) {
+    const options = [Color(0xFF7C3AED), Color(0xFF2563EB), Color(0xFF06B6D4), Color(0xFF00FF88), Color(0xFFFF2E63), Color(0xFFFFB800), Color(0xFFFF6B35), Colors.white, Colors.black];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(color: Colors.white)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 8, children: options.map((c) => GestureDetector(onTap: () => onChanged(c), child: Container(width: 32, height: 32, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: c == color ? Colors.white : Colors.transparent, width: 2))))).toList()),
+      const SizedBox(height: 8),
+    ]);
+  }
+
+  Widget _perfSelector(String current) {
+    const modes = {'balanced': 'Баланс', 'performance': 'Производительность', 'beauty': 'Красота', 'high': '120Гц'};
+    return Column(children: modes.entries.map((e) => RadioListTile<String>(title: Text(e.value, style: const TextStyle(color: Colors.white)), value: e.key, groupValue: current, onChanged: (v) { if (v != null) { presetService.setPerf(v); setState(() {}); } }, activeColor: preset.primary)).toList());
+  }
+
+  Future<void> _save() async {
+    final id = preset.id.startsWith('custom_') ? preset.id : 'custom_${DateTime.now().millisecondsSinceEpoch}';
+    final toSave = preset.copyWith(id: id, name: preset.name);
+    await presetService.saveCustom(toSave);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Пресет сохранён')));
+  }
+
+  Future<void> _apply() async {
+    await presetService.setCurrent(preset);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Пресет применён')));
+    Navigator.pop(context);
+  }
+
+  Future<void> _sharePreset() async {
+    final username = await storage.getUsername() ?? 'anon';
+    final sharePreset = preset.copyWith(id: 'share_${DateTime.now().millisecondsSinceEpoch}');
+    final shareStr = presetService.exportShare(sharePreset);
+    // For now copy to clipboard and show dialog to send via chat
+    await Clipboard.setData(ClipboardData(text: shareStr));
+    if (!mounted) return;
+    showDialog(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Пресет скопирован'),
+      content: Text('Строка пресета скопирована в буфер.\n\nОтправь её в любой чат — получатель увидит превью и сможет применить.\n\n$shareStr', style: const TextStyle(fontSize: 12)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Ок')),
+        TextButton(onPressed: () async {
+          // Try to send via DM to self as demo — user should paste in chat input
+          Navigator.pop(ctx);
+        }, child: const Text('Понятно')),
+      ],
+    ));
+  }
+}
