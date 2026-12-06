@@ -1,5 +1,6 @@
-# Caddy — TLS via deSEC DNS-01, reverse proxy to Flask+SocketIO
-# Domain + port must match lib/config/app_config.dart baseUrl
+# Caddy - TLS via deSEC DNS-01, reverse proxy to Flask+SocketIO
+# Site address comes from env: DOMAIN (required), HTTPS_PORT (default 2115).
+# Pass the same URL to the Flutter client: --dart-define=BASE_URL=https://DOMAIN:HTTPS_PORT
 # Env: DESEC_TOKEN={your deSEC API token} (see .env.example)
 
 {
@@ -15,8 +16,8 @@
 	}
 }
 
-# Public HTTPS — the only entry clients use
-https://messenger.example.com:2115 {
+# Public HTTPS - the only entry clients use
+{$DOMAIN:localhost}:{$HTTPS_PORT:2115} {
 	tls {
 		dns desec {
 			token {env.DESEC_TOKEN}
@@ -58,5 +59,5 @@ https://messenger.example.com:2115 {
 	}
 }
 
-# Optional: catch-all for health checks on :1337 directly (bypass Caddy)
-# http://localhost:1337 is handled by compose ports, not Caddy
+# Local dev (no Caddy): map the backend port via docker-compose.local.yml
+# and point the app at it with --dart-define=BASE_URL=http://localhost:38237

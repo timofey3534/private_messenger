@@ -1,6 +1,6 @@
-# Private Messenger — local + prod compose
-# Prod on VPS: https://messenger.example.com:2115 (Caddy DNS-01 via deSEC)
-# Local dev:  http://localhost:1337 (messenger directly, no Caddy)
+# Private Messenger - local + prod compose
+# Prod: set DOMAIN / HTTPS_PORT / DESEC_TOKEN in .env (Caddy DNS-01 via deSEC)
+# Local dev: run with docker-compose.local.yml (messenger directly, no Caddy)
 
 name: private_messenger
 
@@ -26,7 +26,7 @@ services:
       - messenger_data:/app/data
     expose:
       - "38237"
-    # Host port NOT published in prod — Caddy is the only public entry (2115).
+    # Host port NOT published in prod - Caddy is the only public entry.
     # For local dev without Caddy, use: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import os,socket,sys; p=int(os.getenv('PORT','38237')); s=socket.socket(); s.settimeout(3); s.connect(('127.0.0.1', p)); sys.exit(0)\""]
@@ -54,7 +54,7 @@ services:
       messenger:
         condition: service_healthy
     ports:
-      - "2115:2115"   # public HTTPS — AppConfig.baseUrl = https://messenger.example.com:2115
+      - "${HTTPS_PORT:-2115}:${HTTPS_PORT:-2115}"   # public HTTPS
       - "2116:2116"   # optional: Caddy admin (localhost only)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -66,6 +66,9 @@ services:
     environment:
       # Caddy admin off by default; enable via env if needed
       CADDY_ADMIN: "off"
+      # Site address components (see Caddyfile)
+      DOMAIN: ${DOMAIN:-localhost}
+      HTTPS_PORT: ${HTTPS_PORT:-2115}
     logging:
       driver: json-file
       options:

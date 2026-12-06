@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Private Messenger — local / secrets (never commit)
+# Private Messenger - local / secrets (never commit)
 private_messenger.db
 instance/
 .env
@@ -52,3 +52,8 @@ instance/
 *.db
 *.sqlite
 *.sqlite3
+
+# Local tooling / session artifacts (never commit)
+.claude/
+CLAUDE.local.md
+*-local-command-caveat*.txt

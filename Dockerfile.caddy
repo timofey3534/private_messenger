@@ -1,6 +1,6 @@
 # Caddy with deSEC DNS provider for ACME DNS-01
 # Standard `caddy:2-alpine` does NOT include dns plugins — build with xcaddy.
-# This is used only in prod (messenger.example.com:2115). For local dev you can skip Caddy.
+# This is used only in prod (behind Caddy). For local dev you can skip Caddy.
 #
 # Build: docker build -f Dockerfile.caddy -t messenger-caddy:desec .
 # Or compose will build automatically if you set `build` in docker-compose.yml.

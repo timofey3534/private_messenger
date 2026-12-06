@@ -1,4 +1,4 @@
-# Local dev — no Caddy/TLS, backend directly on :1337
+# Local dev - no Caddy/TLS, backend directly on :38237
 # Usage:
 #   Prod (VPS, with Caddy):  docker compose up -d
 #   Local (without Caddy):   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d

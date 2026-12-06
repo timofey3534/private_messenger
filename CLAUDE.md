@@ -19,11 +19,12 @@ flutter test             # run tests
 
 ### Server (deployed via Docker on the VPS)
 ```bash
-cd /srv/private_messenger
+cd /path/to/private_messenger
 docker compose up -d           # start
 docker compose down            # stop
 docker logs messenger -f       # server logs
 docker logs messenger-caddy -f # TLS/proxy logs
+docker compose up -d --build   # rebuild after code changes
 ```
 
 The server entry point is `websocket_app.py` (a thin shim that re-exports `app`/`socketio` and calls `backend.app.main`). The real implementation lives in the `backend/` package. The database is SQLite at `/app/data/private_messenger.db` inside the container, persisted via a Docker volume.
@@ -33,7 +34,7 @@ The server entry point is `websocket_app.py` (a thin shim that re-exports `app`/
 ### Client — `lib/`
 
 **Services** (all singletons via factory constructor):
-- `AppConfig` (`lib/config/app_config.dart:1`) — single source of truth `baseUrl = 'https://messenger.example.com:2115'`. Both `ApiService` and `WebSocketService` re-export it.
+- `AppConfig` (`lib/config/app_config.dart:1`) — single source of truth `baseUrl`, supplied at build time via `--dart-define=BASE_URL=...` (local default: `http://localhost:38237`). Both `ApiService` and `WebSocketService` re-export it.
 - `ApiService` — HTTP REST calls + owns the `WebSocketService` instance. Access WebSocket via `ApiService().websocket`.
 - `WebSocketService` — Socket.IO connection. Exposes `ValueNotifier<T>` fields for reactive UI updates (`messages`, `friends`, `groups`, `groupMessages`, etc.) and callback slots (`onNewMessage`, `onGroupKeysReceived`, etc.).
 - `CryptoService` — RSA and AES-GCM crypto via `pointycastle`. Key generation, PEM import/export, encryption/decryption.
@@ -95,4 +96,9 @@ All socket event handlers follow the pattern: resolve `username` via `get_ws_use
 
 ## Deployment
 
-Server runs at `https://messenger.example.com:2115` behind Caddy (DNS-01 TLS via deSEC). Docker Compose at `/srv/private_messenger/docker-compose.yml` on the VPS. Secrets in `/srv/private_messenger/.env` — `SECRET_KEY`, `JWT_SECRET_KEY`, `DESEC_TOKEN`.
+The server runs behind Caddy (DNS-01 TLS via deSEC) inside Docker Compose. The public host comes from `DOMAIN` / `HTTPS_PORT` in `.env` (defaults: `localhost` / `2115`) — no host, IP or domain is baked into the repo. Secrets live only in `.env` on the server: `SECRET_KEY`, `JWT_SECRET_KEY`, `DESEC_TOKEN`, plus `DOMAIN` / `HTTPS_PORT`.
+
+The Flutter client is built with the matching URL:
+```bash
+flutter build apk --dart-define=BASE_URL=https://<your-domain>:<port>
+```
